@@ -40,3 +40,7 @@ test('one exact multi-file approval is staged, duplicate paths and stale hashes 
   assert.equal((await call([{...args.changes[0],expected_old_hash:'b'.repeat(40)}])).structuredContent.ok,false)
   assert.equal([...storage.values.keys()].filter(k=>k.startsWith('operation:')).length,1)
 })
+
+test('batch staging gate marks the operation approval-required',()=>{
+  assert.equal(gatewayTool('legacy','repository_stage_changes')._meta['bestcode/safetyClass'],'approval-required')
+})

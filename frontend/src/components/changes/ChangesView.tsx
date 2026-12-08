@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Clock3, GitBranch, GitCompare, PlayCircle, RefreshCw, ShieldCheck, ShieldX, Trash2, XCircle } from 'lucide-react'
+import { useChatStore } from '../../store/chatStore'
 import { useSettingsStore } from '../../store/settingsStore'
 import {
   advanceApprovedDelivery,
@@ -48,7 +49,7 @@ function localTime(value?: string): string {
   })
 }
 
-export function ChangesView() {
+export function ChangesView({ onRepair }: { onRepair: () => void }) {
   const owner = useSettingsStore((state) => state.owner)
   const repo = useSettingsStore((state) => state.repo)
   const branch = useSettingsStore((state) => state.branch)
@@ -277,7 +278,15 @@ export function ChangesView() {
                 })}>Батлагдсан ажлыг үргэлжлүүлэх</button>
               )}
               {operation.status === 'pushed' && operation.branch === branch && tasks.some(task => task.operation_id === operation.operation_id && task.status === 'failed') && (
-                <button disabled={busy} onClick={() => { const prompt = 'CI алдааг оношилж зас. repository_repair_context ашигла. Operation ID: ' + operation.operation_id + '. Шинэ нэгдсэн approval бэлтгэ. Commit, push, merge хийхгүй.'; void navigator.clipboard.writeText(prompt).then(() => setStatus('AI Chat-д хуулсан засварын даалгаврыг оруулна уу.')).catch(() => setError(prompt)) }}>AI-аар алдаа засуулах даалгавар</button>
+                <button disabled={busy} onClick={() => {
+                  const chat = useChatStore.getState()
+                  if (chat.isSending) { setError('Өмнөх AI ажил дуусаагүй.'); return }
+                  if (useSettingsStore.getState().aiProvider !== 'nvidia') { setError('Үнэгүй NVIDIA provider сонгоно уу.'); return }
+                  if (!window.confirm('AI энэ CI алдааг оношилж, шинэ approval бэлтгэнэ. Commit, push, merge хийхгүй. Үргэлжлүүлэх үү?')) return
+                  const prompt = 'CI алдааг оношилж зас. repository_repair_context ашигла. Operation ID: ' + operation.operation_id + '. Яг одоогийн branch болон файлын SHA-г унш. Алдааг кодоор баталгаажуулж шинэ нэгдсэн approval бэлтгэ. Commit, push, merge хийхгүй. CI нотолгоогүй амжилттай гэж бүү хэл.'
+                  onRepair()
+                  void chat.send(prompt)
+                }}>AI-аар алдаа засуулах</button>
               )}
               {operation.pr_url && <a href={operation.pr_url} target="_blank" rel="noopener noreferrer">Draft PR #{operation.pr_number}</a>}
               <div className={styles.actions}>
