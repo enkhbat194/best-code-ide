@@ -26,16 +26,18 @@ export const useFsStore = create<FsState>((set, get) => ({
   refresh: async () => {
     set({ loading: true })
     try {
+      const workspaceId=vfs.getActiveWorkspace().id
       const files = await vfs.listTree('/')
-      set({ files })
+      if(vfs.getActiveWorkspace().id===workspaceId)set({ files })
     } finally {
       set({ loading: false })
     }
   },
 
   open: async (path: string) => {
+    const workspaceId=vfs.getActiveWorkspace().id
     const content = await vfs.readFile(path)
-    set({ openPath: path, openContent: content, dirty: false })
+    if(vfs.getActiveWorkspace().id===workspaceId)set({ openPath: path, openContent: content, dirty: false })
   },
 
   setOpenContent: (content: string) => set({ openContent: content, dirty: true }),
@@ -43,8 +45,9 @@ export const useFsStore = create<FsState>((set, get) => ({
   save: async () => {
     const { openPath, openContent } = get()
     if (!openPath) return
+    const workspaceId=vfs.getActiveWorkspace().id
     await vfs.writeFile(openPath, openContent)
-    set({ dirty: false })
+    if(vfs.getActiveWorkspace().id===workspaceId&&get().openPath===openPath&&get().openContent===openContent)set({ dirty: false })
     await get().refresh()
   },
 

@@ -3,9 +3,13 @@ import { persist } from 'zustand/middleware'
 import type { ChatAttachmentReference, ChatMessage, ToolCall } from '../types'
 import { runLocalAgent } from '../lib/localAgent'
 import { useSettingsStore } from './settingsStore'
+import { getActiveWorkspace } from '../lib/fs'
 
 interface ChatState {
   messages: ChatMessage[]
+  workspaceId: string
+  archivedChats: Record<string,{messages:ChatMessage[];recovery:ChatState['recovery']}>
+  selectChatWorkspace: (id:string)=>void
   isSending: boolean
   error: string | null
   progress: string
@@ -28,6 +32,16 @@ export const useChatStore = create<ChatState>()(
   persist(
     (set, get) => ({
       messages: [],
+      workspaceId:'legacy',archivedChats:{},
+      selectChatWorkspace: id=>{
+        const state=get()
+        if(id===state.workspaceId)return
+        if(state.isSending)throw Error('Stop the current AI task before switching projects')
+        const archivedChats={...state.archivedChats,[state.workspaceId]:{messages:state.messages,recovery:state.recovery}}
+        const target=archivedChats[id]
+        delete archivedChats[id]
+        set({workspaceId:id,archivedChats,messages:target?.messages??[],recovery:target?.recovery??null,error:null,progress:'',step:0})
+      },
       isSending: false,
       error: null,
       progress: '', step:0, recovery:null,
@@ -53,6 +67,7 @@ export const useChatStore = create<ChatState>()(
       },
 
       send: async (text, attachments = []) => {
+        if(get().workspaceId!==getActiveWorkspace().id)get().selectChatWorkspace(getActiveWorkspace().id)
         const trimmed = text.trim()
         if ((!trimmed && attachments.length === 0) || get().isSending) return false
 
@@ -151,6 +166,6 @@ export const useChatStore = create<ChatState>()(
         return true
       },
     }),
-    { name: 'codeide-chat', partialize: (state) => ({ messages: state.messages, recovery:state.recovery }) },
+    { name: 'codeide-chat', partialize: (state) => ({ messages: state.messages, recovery:state.recovery,workspaceId:state.workspaceId,archivedChats:state.archivedChats }), onRehydrateStorage:()=>state=>{if(state)state.selectChatWorkspace(getActiveWorkspace().id)} },
   ),
 )

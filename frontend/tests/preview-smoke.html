@@ -2,7 +2,9 @@
 <script type="module">
 import { createPreviewSession, getLastPreviewJob } from '../src/lib/autonomousPreview.ts'
 import { useSettingsStore } from '../src/store/settingsStore.ts'
-import { writeFile } from '../src/lib/fs.ts'
+import { writeFile,readFile,createWorkspace,selectWorkspace,listWorkspaces,getActiveWorkspace } from '../src/lib/fs.ts'
+import { makeWorkspaceBackup,restoreWorkspaceBackup } from '../src/lib/workspaceBackup.ts'
+import { importGitHubWorkspace } from '../src/lib/workspace.ts'
 import { applyPreviewCommand } from '../../shared/previewEvidence.ts'
 import { requestAgentTurn } from '../src/lib/agentRequest.ts'
 import { createElement } from 'react'
@@ -88,6 +90,34 @@ try{
   await tick();await tick()
   check(!useChatStore.getState().isSending&&useChatStore.getState().recovery===null,'Completed model response clears recovery marker')
   root.unmount();host.remove()
+  const original=getActiveWorkspace().id
+  await writeFile('/p02-original.txt','preserve')
+  const a=await createWorkspace('P02 A',[{path:'/same.txt',content:'A'}]);const b=await createWorkspace('P02 B',[{path:'/same.txt',content:'B'}])
+  selectWorkspace(a.id);useChatStore.getState().selectChatWorkspace(a.id)
+  check(await readFile('/same.txt')==='A','Separate project A reads own file')
+  const backup=await makeWorkspaceBackup()
+  selectWorkspace(b.id);useChatStore.getState().selectChatWorkspace(b.id)
+  check(await readFile('/same.txt')==='B','Same path in project B is independent')
+  await writeFile('/same.txt','B edited')
+  const restored=await restoreWorkspaceBackup(backup)
+  selectWorkspace(restored.id);useChatStore.getState().selectChatWorkspace(restored.id)
+  check(await readFile('/same.txt')==='A','Verified backup restores into independent project')
+  let corrupt=JSON.parse(backup);corrupt.body=corrupt.body.replace('A','X');let denied=false
+  try{await restoreWorkspaceBackup(JSON.stringify(corrupt))}catch{denied=true}
+  check(denied,'Corrupt backup rejected')
+  denied=false;try{await createWorkspace('bad',[{path:'/../escape',content:'x'}])}catch{denied=true}
+  check(denied,'Traversal path rejected')
+  useSettingsStore.setState({owner:'fixture',repo:'demo',branch:'main'})
+  window.fetch=async()=>Response.json({owner:'fixture',repo:'demo',branch:'main',files:[{path:'index.html',sourcePath:'frontend/index.html',content:'demo'}],errors:[],importedCount:1,eligibleCount:2,truncated:true,projectRoot:'frontend'})
+  const imported=await importGitHubWorkspace(60)
+  check(getActiveWorkspace().id===restored.id&&imported.workspace.source.partial===true,'GitHub import stages separate inactive partial project')
+  selectWorkspace(imported.workspace.id);useChatStore.getState().selectChatWorkspace(imported.workspace.id)
+  check(await readFile('/frontend/index.html')==='demo','Imported source path preserved')
+  selectWorkspace(original);useChatStore.getState().selectChatWorkspace(original)
+  check(await readFile('/p02-original.txt')==='preserve'&&listWorkspaces().some(p=>p.id===b.id),'Legacy workspace and other projects preserved')
+  selectWorkspace(b.id);useChatStore.getState().selectChatWorkspace(b.id)
+  check(await readFile('/same.txt')==='B edited','Edited project preserved across switches')
+  selectWorkspace(original);useChatStore.getState().selectChatWorkspace(original)
   window.fetch=priorFetch
   window.previewSmokeResult={passed:true,checks}
 }catch(e){window.previewSmokeResult={passed:false,checks,error:String(e)}}

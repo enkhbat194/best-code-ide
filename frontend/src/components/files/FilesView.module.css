@@ -204,3 +204,11 @@
     width: 100%;
   }
 }
+
+.projects{display:flex;flex-direction:column;gap:7px;padding:10px 12px;border-bottom:1px solid var(--border);background:var(--bg-elevated)}
+.projects select,.projects input{min-width:0;max-width:100%;padding:7px;border:1px solid var(--border);border-radius:8px;background:var(--bg-input);color:var(--text)}
+.projectActions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.projectActions>input{flex:1}
+.projectActions button,.projectActions label{padding:7px;border:1px solid var(--border);border-radius:8px;background:var(--bg);font-size:12px;color:var(--text)}
+.projectActions label input{display:block;width:100%;font-size:11px}
+.projects small{color:var(--text-dim)}

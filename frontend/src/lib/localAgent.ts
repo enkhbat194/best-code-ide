@@ -105,7 +105,7 @@ const TOOL_SCHEMAS = [
     type: 'function',
     function: {
       name: 'pull_from_github',
-      description: 'Download the configured GitHub repository branch into the local workspace (overwrites same-named local files). Use only when the user asks to load/sync the repo.',
+      description: 'Import a bounded text-only copy of the configured GitHub branch as a separate inactive local project. Existing projects are never replaced. User selects the imported project in Files.',
       parameters: { type: 'object', properties: {} },
     },
   },
@@ -172,12 +172,12 @@ async function executeLocalTool(name: string, args: Record<string, unknown>): Pr
       return `Deleted ${path}`
     }
     case 'pull_from_github': {
-      if (!window.confirm('GitHub import replaces local workspace files. Continue?')) throw new Error('Owner declined workspace replacement')
+      if (!window.confirm('GitHub-аас тусдаа локал төсөл үүсгэх үү? Одоогийн төсөл хэвээр үлдэнэ.')) throw new Error('Owner declined import')
       const result = await importGitHubWorkspace(60)
-      await refreshFiles()
-      return `Imported ${result.importedCount}/${result.eligibleCount} files from GitHub${result.truncated ? ' (truncated)' : ''}${result.errorCount ? `, ${result.errorCount} errors` : ''}`
+      return `Created separate inactive text-only project ${result.workspace.name}, ID ${result.workspace.id}; ${result.importedCount}/${result.eligibleCount} eligible files. Not a full clone. Select it in Files; current project unchanged.`
     }
     case 'push_to_github': {
+      if(vfs.getActiveWorkspace().id!=='legacy')throw Error('Local-to-GitHub sync for isolated projects is not implemented; use repository staging tools for remote changes only.')
       if (!useSettingsStore.getState().branch.startsWith('agent/')) throw new Error('Select an agent working branch first')
       if (!Array.isArray(args.paths) || args.paths.length === 0) throw new Error('Explicit file paths are required')
       if (!window.confirm('Stage selected local files for GitHub review?')) throw new Error('Owner declined staging')
@@ -207,7 +207,7 @@ function systemPrompt(): string {
   return (
     `You are Best Code Agent, a coding assistant inside a mobile phone IDE that works like Replit. ` +
     `The user has a LOCAL on-device workspace: the Files tab shows local files, and the Preview tab can run ` +
-    `HTML/JS/TS files directly on the phone. Your file tools (list_files, read_file, write_file, delete_file) ` +
+    `Active local project: ${JSON.stringify(vfs.getActiveWorkspace().name)}. Local files and remote GitHub are separate; never assume an imported copy is a full clone. HTML/JS/TS files directly on the phone. Your file tools (list_files, read_file, write_file, delete_file) ` +
     `operate on this local workspace only — writing a file makes it appear in the Files tab immediately and ` +
     `does NOT touch GitHub. The configured GitHub repository is ${repoLine}; use pull_from_github / ` +
     `push_to_github ONLY when the user explicitly asks to sync or push. ` +
