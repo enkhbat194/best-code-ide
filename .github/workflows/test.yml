@@ -23,6 +23,7 @@ jobs:
       - run: >-
           node --test
           scripts/cloudflare-release-integrity.test.mjs
+          scripts/cloudflare-rollback-controller.test.mjs
           scripts/cloudflare-release-integrity-retry.test.mjs
           scripts/cloudflare-production-build-controller.test.mjs
           scripts/r2-production-smoke.test.mjs

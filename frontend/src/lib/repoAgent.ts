@@ -262,31 +262,6 @@ export async function waitValidation(branch: string, waitSeconds = 35): Promise<
   return (await request(`${repoPrefix()}/validation/wait?${query.toString()}`)).result
 }
 
-export async function runValidation(branch: string, waitSeconds = 35): Promise<string> {
-  const query = new URLSearchParams({ branch })
-  return (
-    await request(`${repoPrefix()}/validation?${query.toString()}`, {
-      method: 'POST',
-      body: JSON.stringify({ branch, wait_seconds: waitSeconds }),
-    })
-  ).result
-}
-
-export async function createDraftPullRequest(input: {
-  title: string
-  head: string
-  base: string
-  body?: string
-}): Promise<string> {
-  const query = new URLSearchParams({ branch: input.head })
-  return (
-    await request(`${repoPrefix()}/pulls?${query.toString()}`, {
-      method: 'POST',
-      body: JSON.stringify({ ...input, draft: true }),
-    })
-  ).result
-}
-
 export async function listApprovals(status?: ApprovalOperation['status']): Promise<ApprovalOperation[]> {
   const { owner, repo } = settings()
   const query = new URLSearchParams({ limit: '50' })

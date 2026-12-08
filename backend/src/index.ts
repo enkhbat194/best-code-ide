@@ -229,7 +229,7 @@ export default {
     if (url.pathname === '/api/llm' && req.method === 'POST') return handleLlm(req, env)
 
     if (url.pathname === '/api/chat' && req.method === 'POST') {
-      if (!enabledExplicitly(env.ENABLE_LEGACY_AGENT)) return jsonError('Legacy repository agent disabled; use the approval-gated workflow.', 410)
+      if (!enabledExplicitly(env.ENABLE_LEGACY_AGENT)) return jsonError('Legacy read-only repository chat disabled; use the approval-gated workflow.', 410)
       return handleChat(req, env)
     }
 

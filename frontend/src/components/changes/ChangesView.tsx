@@ -14,7 +14,6 @@ import {
   readRepositoryTaskLogs,
   refreshRepositoryTask,
   requestBranchDeletion,
-  runValidation,
   startRepositoryTask,
   validationStatus,
   waitValidation,
@@ -448,15 +447,7 @@ export function ChangesView({ onRepair }: { onRepair: () => void }) {
           >
             Одоо явааг хүлээх
           </button>
-          <button
-            disabled={busy || protectedBranch}
-            onClick={() => execute(async () => {
-              setValidation(await runValidation(branch, 35))
-              setStatus('Validation ажиллаж дууслаа.')
-            })}
-          >
-            Дахин ажиллуулах
-          </button>
+          <p>Шинээр build/test ажиллуулах бол дээрх approved operation-ийн хүргэлтийн системийг ашиглана.</p>
         </div>
         <pre className={styles.output}>{validation || 'Хуучин validate.yml-ийн үр дүн энд харагдана.'}</pre>
       </details>
