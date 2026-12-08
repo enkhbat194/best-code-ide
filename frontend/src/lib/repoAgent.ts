@@ -357,3 +357,42 @@ export async function getReleaseIntegrity(client: {
   })
   return rawRequest<ReleaseIntegrity>(`/api/release?${query.toString()}`)
 }
+
+// Explicit allowlist for the PWA agent. Existing owner authentication and backend
+// approval rules apply; no direct approval, commit, push, merge or deploy capability.
+export type AgentRepoAction = 'repository_tree' | 'repository_read_file' | 'repository_search_code' | 'repository_get_branch' | 'repository_create_branch' | 'repository_apply_patch' | 'repository_status'
+const agentRepoActions = new Set<AgentRepoAction>(['repository_tree','repository_read_file','repository_search_code','repository_get_branch','repository_create_branch','repository_apply_patch','repository_status'])
+export async function runAgentRepoAction(name: AgentRepoAction, args: Record<string, unknown>): Promise<string> {
+  if (!agentRepoActions.has(name)) throw new Error('Repository action not permitted')
+  const { owner, repo, branch } = settings()
+  const projectId = await configuredProjectId()
+  const safeArgs: Record<string, unknown> = { project_id: projectId, branch }
+  if (name === 'repository_tree') {
+    safeArgs.limit = 100
+    if (typeof args.cursor === 'string') safeArgs.cursor = args.cursor
+  } else if (name === 'repository_read_file') {
+    safeArgs.path = args.path
+    safeArgs.line_limit = 100
+    if (typeof args.cursor === 'string') safeArgs.cursor = args.cursor
+  } else if (name === 'repository_search_code') {
+    safeArgs.query = args.query
+    safeArgs.limit = 15
+  } else if (name === 'repository_create_branch') {
+    const target = String(args.name ?? '')
+    if (!/^agent\/[a-z0-9][a-z0-9._-]{0,70}$/.test(target)) throw new Error('Use agent/<task> branch')
+    if (!window.confirm(`Create working branch ${target} in ${owner}/${repo} from ${branch}? No production changes.`)) throw new Error('Owner declined branch creation')
+    safeArgs.name = target
+    safeArgs.from_branch = branch
+  } else if (name === 'repository_apply_patch') {
+    if (!branch.startsWith('agent/')) throw new Error('Select an agent/ working branch in Settings first')
+    if (typeof args.path !== 'string' || typeof args.patch !== 'string' || !args.patch || args.patch.length > 25000) throw new Error('A bounded single-file patch is required')
+    if (!window.confirm(`Stage patch for ${owner}/${repo}:${branch}/${args.path}? This only creates a review request.`)) throw new Error('Owner declined staging')
+    safeArgs.path = args.path
+    safeArgs.patch = args.patch
+    safeArgs.title = 'AI proposed patch: ' + args.path
+    safeArgs.summary = typeof args.summary === 'string' ? args.summary.slice(0, 500) : 'Review this proposed patch before delivery.'
+  }
+  const response = await actionRequest<unknown>(name, safeArgs)
+  // Keep the operation ID and status. Do not claim staged changes were applied.
+  return JSON.stringify({ operation_id: response.operation_id, status: response.status, approval_required: response.approval_required, result: response.result })
+}

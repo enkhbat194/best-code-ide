@@ -9,6 +9,8 @@ import { RollbackRequestCard } from './RollbackRequestCard'
 import { TrustHistoryCard } from './TrustHistoryCard'
 import { UpdateStatusCard } from './UpdateStatusCard'
 import { VisionSmokeCard } from './VisionSmokeCard'
+import { Phase4BOwnerCloseout } from '../mission/Phase4BOwnerCloseout'
+import '../mission/Phase4BOwnerCloseoutTabs.css'
 import styles from './SettingsView.module.css'
 
 const statusCopy: Record<ReleaseIntegrityStatus, { label: string; tone: string }> = {
@@ -89,6 +91,25 @@ export function SettingsView() {
 
   return (
     <div className={`${styles.wrap} scroll-y`}>
+      <h2>AI ба холболт</h2>
+      <button className={styles.reloadButton} type="button" onClick={() => {
+        if (s.repo && (s.owner !== 'enkhbat194' || s.repo !== 'best-code-ide') && !window.confirm('BestCode-ийн repository-г сонгох уу? Local файлыг өөрчлөхгүй.')) return
+        s.setBackendUrl('https://best-code-ide.enkhbat194.workers.dev')
+        s.setOwner('enkhbat194')
+        s.setRepo('best-code-ide')
+        s.setBranch('main')
+      }}>BestCode төслийн холболт сонгох</button>
+      <div className={styles.status}><span className={`${styles.dot} ${configured ? styles.connected : ''}`} />{configured ? 'Backend тохируулагдсан' : 'Backend тохируулаагүй байна'}</div>
+      <div className={styles.field}><label>Worker backend URL</label><input placeholder="https://mobilecode-ai.your-name.workers.dev" value={s.backendUrl} onChange={(e) => s.setBackendUrl(e.target.value)} autoCapitalize="off" autoCorrect="off" /></div>
+      <div className={styles.field}><label>Auth token (Worker дээр тохируулсан AUTH_TOKEN)</label><input type="password" value={s.authToken} onChange={(e) => s.setAuthToken(e.target.value)} autoCapitalize="off" autoCorrect="off" /></div>
+      <div className={styles.field}><label>GitHub owner</label><input value={s.owner} onChange={(e) => s.setOwner(e.target.value)} placeholder="enkhbat194" /></div>
+      <div className={styles.field}><label>GitHub repo</label><input value={s.repo} onChange={(e) => s.setRepo(e.target.value)} placeholder="best-code-ide" /></div>
+      <div className={styles.field}><label>Branch</label><input value={s.branch} onChange={(e) => s.setBranch(e.target.value)} placeholder="main" /></div>
+      <div className={styles.field}><label htmlFor="ai-provider">AI хөдөлгүүр</label><select id="ai-provider" value={s.aiProvider} onChange={e => s.setAiProvider(e.target.value === 'deepseek' ? 'deepseek' : 'nvidia')}><option value="nvidia">NVIDIA Nemotron 3 Ultra — trial API</option><option value="deepseek">DeepSeek — төлбөртэй, зөвшөөрөл шаардлагатай</option></select></div>
+      <button className={styles.reloadButton} type="button" onClick={() => void checkAi()} disabled={!s.backendUrl || !s.authToken || checkingAi}>{checkingAi ? 'Шалгаж байна…' : 'AI тохиргоо шалгах (AI хүсэлт хийхгүй)'}</button>
+      <p className={styles.hint} role="status">{aiStatus}. NVIDIA ажиллахгүй бол өөр төлбөртэй үйлчилгээ рүү автоматаар шилжихгүй.</p>
+      <p className={styles.hint}>NVIDIA API key, DeepSeek API key болон GitHub token нь энэ апп дотор биш, зөвхөн Cloudflare Worker дээр нууцаар хадгалагдана. Workers AI image processing нь provider API key-гүй private Worker binding ашиглана. Энд оруулсан &quot;Auth token&quot; нь зөвхөн энэ апп/AI chat-ыг таны Worker-тэй холбоход ашиглагдана.</p>
+      <details className={styles.advanced}><summary>Нарийвчилсан тохиргоо ба оношилгоо</summary>
       <section className={styles.releaseCard} aria-live="polite">
         <div className={styles.releaseHeader}>
           <div><span className={styles.eyebrow}>RELEASE &amp; INTEGRITY</span><h2>Одоогийн PWA хувилбар</h2></div>
@@ -121,16 +142,8 @@ export function SettingsView() {
       <RollbackRequestCard />
       <MaintenanceCenter />
 
-      <div className={styles.status}><span className={`${styles.dot} ${configured ? styles.connected : ''}`} />{configured ? 'Backend тохируулагдсан' : 'Backend тохируулаагүй байна'}</div>
-      <div className={styles.field}><label>Worker backend URL</label><input placeholder="https://mobilecode-ai.your-name.workers.dev" value={s.backendUrl} onChange={(e) => s.setBackendUrl(e.target.value)} autoCapitalize="off" autoCorrect="off" /></div>
-      <div className={styles.field}><label>Auth token (Worker дээр тохируулсан AUTH_TOKEN)</label><input type="password" value={s.authToken} onChange={(e) => s.setAuthToken(e.target.value)} autoCapitalize="off" autoCorrect="off" /></div>
-      <div className={styles.field}><label>GitHub owner</label><input value={s.owner} onChange={(e) => s.setOwner(e.target.value)} placeholder="enkhbat194" /></div>
-      <div className={styles.field}><label>GitHub repo</label><input value={s.repo} onChange={(e) => s.setRepo(e.target.value)} placeholder="best-code-ide" /></div>
-      <div className={styles.field}><label>Branch</label><input value={s.branch} onChange={(e) => s.setBranch(e.target.value)} placeholder="main" /></div>
-      <div className={styles.field}><label htmlFor="ai-provider">AI хөдөлгүүр</label><select id="ai-provider" value={s.aiProvider} onChange={e => s.setAiProvider(e.target.value === 'deepseek' ? 'deepseek' : 'nvidia')}><option value="nvidia">NVIDIA Nemotron 3 Ultra — trial API</option><option value="deepseek">DeepSeek — төлбөртэй, зөвшөөрөл шаардлагатай</option></select></div>
-      <button className={styles.reloadButton} type="button" onClick={() => void checkAi()} disabled={!s.backendUrl || !s.authToken || checkingAi}>{checkingAi ? 'Шалгаж байна…' : 'AI тохиргоо шалгах (AI хүсэлт хийхгүй)'}</button>
-      <p className={styles.hint} role="status">{aiStatus}. NVIDIA ажиллахгүй бол өөр төлбөртэй үйлчилгээ рүү автоматаар шилжихгүй.</p>
-      <p className={styles.hint}>NVIDIA API key, DeepSeek API key болон GitHub token нь энэ апп дотор биш, зөвхөн Cloudflare Worker дээр нууцаар хадгалагдана. Workers AI image processing нь provider API key-гүй private Worker binding ашиглана. Энд оруулсан &quot;Auth token&quot; нь зөвхөн энэ апп/AI chat-ыг таны Worker-тэй холбоход ашиглагдана.</p>
+        <details className={styles.advanced}><summary>4B системийн шалгалт</summary><Phase4BOwnerCloseout /></details>
+      </details>
     </div>
   )
 }

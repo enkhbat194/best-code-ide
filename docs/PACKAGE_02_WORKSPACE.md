@@ -1,0 +1,18 @@
+# Package 02 — Workspace cleanup and governed self-development foundation
+
+Base: f4a04768f9b8f031489a9931b00b5fadc8190901 (PR #102, 14/14 live NVIDIA checks).
+
+## Scope
+- Chat first; Mission retained; 4B test and diagnostic cards grouped under Settings; branch cleanup, diff, and legacy validation collapsed. Nothing is deleted merely because it looks unfamiliar.
+- One explicit BestCode project selection in Settings, preserving the auth token. Provider display reflects selection; empty historical assistant bubbles are not rendered. Local files/Preview are described accurately.
+- Expose existing repository tree/read/search/status and owner-confirmed working-branch creation / single-file patch staging through a narrow PWA adapter. Existing server-side approvals remain authoritative. No automatic merge, deploy, credential changes or approval tools.
+- Protect local workspace replacement and explicit file staging with confirmation. No paid provider changes.
+
+## Next gates
+1. CI and phone smoke: select connection, chat, local files, Preview, Changes and read own repository.
+2. Self-development: prove branch and SHA-pinned patch approval; wire task-scoped execution and existing commit/push/test/draft-PR tools with enforced approval and independent review.
+3. Preview feedback: run isolated code, collect source-authenticated runtime errors and bounded results; do not claim build is runtime success.
+4. Durable mission runner and resume; no background capability asserted until tested.
+5. Inventory old Workers and branches with live traffic/dependencies before deletion. No destructive infrastructure cleanup in this PR.
+
+This is a foundation, not autonomous self-update completion.

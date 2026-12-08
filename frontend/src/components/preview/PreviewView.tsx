@@ -207,7 +207,7 @@ export function PreviewView() {
           title={selectedFullName || 'GitHub repository сонгох'}
         >
           {loadingRepositories ? <RefreshCw className={styles.spin} size={14} /> : <DownloadCloud size={14} />}
-          <span>{selectedRepository ? selectedRepository.name : 'GitHub repo'}</span>
+          <span>{selectedRepository ? selectedRepository.name : 'GitHub-аас нээх'}</span>
         </button>
         <select value={entry} onChange={(event) => setEntry(event.target.value)} disabled={runnable.length === 0}>
           {runnable.length === 0 && (
@@ -228,7 +228,7 @@ export function PreviewView() {
       {status && <div className={styles.status}>{status}</div>}
       {!srcDoc ? (
         <div className={styles.empty}>
-          <strong>GitHub repo</strong> → repository-оо сонго → <strong>Run</strong> дарж зөвхөн preview нээнэ.
+          {runnable.length ? <>Local entry файл сонгоод <strong>Run</strong> дар.</> : <>AI Chat-д программ бичүүлж local файл үүсгэ. Эсвэл GitHub repo сонгож зөвхөн Preview-д нээ.</>}
         </div>
       ) : (
         <>

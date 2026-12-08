@@ -167,7 +167,7 @@ export function ChangesView() {
         </div>
       )}
 
-      <section className={styles.section}>
+      <details className={styles.section}><summary>Branch удирдлага</summary>
         <div className={styles.sectionHeading}>
           <h2><GitBranch size={16} /> Branch cleanup</h2>
           <button
@@ -205,7 +205,7 @@ export function ChangesView() {
             </article>
           ))}
         </div>
-      </section>
+      </details>
 
       <section className={styles.section}>
         <div className={styles.sectionHeading}>
@@ -381,7 +381,7 @@ export function ChangesView() {
         {taskLogs && <pre className={styles.output}>{taskLogs}</pre>}
       </section>
 
-      <section className={styles.section}>
+      <details className={styles.section}><summary>Кодын ялгаа</summary>
         <h2><GitCompare size={16} /> Branch diff</h2>
         <div className={styles.row}>
           <label>
@@ -403,9 +403,9 @@ export function ChangesView() {
           <RefreshCw size={14} /> Diff шинэчлэх
         </button>
         <pre className={styles.output}>{diff || 'Approved operation push хийгдсэний дараа branch diff энд харагдана.'}</pre>
-      </section>
+      </details>
 
-      <section className={styles.section}>
+      <details className={styles.section}><summary>Хуучин CI шалгалт</summary>
         <h2><PlayCircle size={16} /> Legacy validation</h2>
         <div className={styles.actions}>
           <button
@@ -437,7 +437,7 @@ export function ChangesView() {
           </button>
         </div>
         <pre className={styles.output}>{validation || 'Хуучин validate.yml-ийн үр дүн энд харагдана.'}</pre>
-      </section>
+      </details>
 
       <div className={styles.notice}>
         Pull Request-ийг UI-аас шууд нээхгүй. Approved operation → commit → push → build/test success дарааллыг BestCode MCP баталгаажуулсны дараа draft PR үүсгэнэ.
