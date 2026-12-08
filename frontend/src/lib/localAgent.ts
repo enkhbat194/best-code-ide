@@ -1,6 +1,6 @@
 import * as vfs from './fs'
 import { createPreviewSession } from './autonomousPreview'
-import { readAiStream } from '../../../shared/aiStream'
+import { requestAgentTurn } from './agentRequest'
 import { commitFile } from './backend'
 import { runAgentRepoAction, type AgentRepoAction } from './repoAgent'
 import { getAssetProcessing, getAssetProcessingResult } from './assetClient'
@@ -16,6 +16,7 @@ const MAX_RESULT_CHARS = 20_000
 
 export type AgentEvent =
   | { type: 'text_delta'; delta: string }
+  | { type: 'progress'; message: string; step: number }
   | { type: 'tool_call'; id: string; name: string; args: Record<string, unknown> }
   | { type: 'tool_result'; id: string; result: string; error?: boolean }
   | { type: 'error'; message: string }
@@ -165,6 +166,7 @@ async function executeLocalTool(name: string, args: Record<string, unknown>): Pr
     }
     case 'delete_file': {
       const path = normalizeLocalPath(args.path)
+      if (!window.confirm('Утасны ажлын файлаас устгах уу: '+path+'?')) throw new Error('Owner declined deletion')
       await vfs.deletePath(path)
       await refreshFiles()
       return `Deleted ${path}`
@@ -265,32 +267,28 @@ export async function runLocalAgent(
 ): Promise<void> {
   const { backendUrl, authToken, aiProvider } = useSettingsStore.getState()
   if (!backendUrl || !authToken) {
-    onEvent({ type: 'error', message: 'Settings tab-с backend URL болон token-оо тохируулна уу.' })
-    return
+    throw new Error('Settings tab-с backend URL болон token-оо тохируулна уу.')
   }
 
   const allowPaid = aiProvider === 'deepseek' && window.confirm('DeepSeek API төлбөртэй байж болно. Энэ даалгаварт ашиглахыг зөвшөөрөх үү?')
   if (aiProvider === 'deepseek' && !allowPaid) {
-    onEvent({ type: 'error', message: 'Төлбөртэй AI ашиглах зөвшөөрөл өгөөгүй.' })
-    return
+    throw new Error('Төлбөртэй AI ашиглах зөвшөөрөл өгөөгүй.')
   }
   const preview = createPreviewSession(signal)
+  onEvent({type:'progress',message:'Даалгаврын мэдээлэл бэлтгэж байна',step:0})
   const messages: LoopMessage[] = [{ role: 'system', content: systemPrompt() }, ...await providerHistory(history)]
 
   for (let iteration = 0; iteration < MAX_ITERATIONS; iteration++) {
     if (signal?.aborted) return
-    const res = await fetch(`${backendUrl}/api/llm`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${authToken}` },
-      body: JSON.stringify({ messages, tools: TOOL_SCHEMAS, stream: true, provider: aiProvider, allow_paid: allowPaid }),
-      signal,
+    const assistant = await requestAgentTurn({
+      url: backendUrl + '/api/llm', token: authToken,
+      payload: { messages, tools: TOOL_SCHEMAS, stream: true, provider: aiProvider, allow_paid: allowPaid },
+      retry: aiProvider === 'nvidia', signal,
+      onStage: (stage, attempt) => onEvent({type:'progress',step:iteration+1,
+        message: stage==='connecting' ? 'AI-тэй холбогдож байна · '+attempt :
+          stage==='receiving' ? 'AI хариу боловсруулж байна' : 'Холболт тасарсан · дахин оролдож байна'}),
+      onDelta: delta => onEvent({type:'text_delta',delta}),
     })
-    if (!res.ok || !res.body) {
-      const text = await res.text().catch(() => res.statusText)
-      throw new Error(`Backend error ${res.status}: ${text}`)
-    }
-
-    const assistant = await readAiStream(res.body, (delta) => onEvent({ type: 'text_delta', delta }))
     if (signal?.aborted) return
     messages.push(assistant)
 
@@ -320,5 +318,5 @@ export async function runLocalAgent(
     }
   }
 
-  onEvent({ type: 'error', message: `Агент ${MAX_ITERATIONS} алхамд багтаж дуусаагүй тул зогслоо.` })
+  throw new Error(`Агент ${MAX_ITERATIONS} алхамд багтаж дуусаагүй. Хийсэн ажлаа шалгаад үргэлжлүүлнэ үү.`)
 }

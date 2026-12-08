@@ -4,6 +4,7 @@ import { createPreviewSession, getLastPreviewJob } from '../src/lib/autonomousPr
 import { useSettingsStore } from '../src/store/settingsStore.ts'
 import { writeFile } from '../src/lib/fs.ts'
 import { applyPreviewCommand } from '../../shared/previewEvidence.ts'
+import { requestAgentTurn } from '../src/lib/agentRequest.ts'
 const jobs=new Map()
 const nativeFetch=window.fetch.bind(window)
 window.fetch=async(input,init)=>{
@@ -41,6 +42,24 @@ try{
   await writeFile('/main.js','fetch("https://example.invalid/blocked").catch(()=>{});')
   const blocked=JSON.parse(await createPreviewSession()(args))
   check(blocked.outcome==='runtime_error'&&blocked.diagnostics.some(x=>x.includes('Preview policy blocked')),'External connection blocked by CSP and reported')
+  const priorFetch=window.fetch
+  let requests=0, emitted='', stages=[]
+  window.fetch=async()=>{
+    requests++
+    if(requests===1)throw new TypeError('Load failed')
+    return new Response('data: '+JSON.stringify({choices:[{delta:{content:'OK'},finish_reason:'stop'}]})+'\n\ndata: [DONE]\n\n',{headers:{'Content-Type':'text/event-stream'}})
+  }
+  const opts={url:location.origin+'/api/llm',token:'fixture',payload:{},retry:true,retryDelayMs:0,onStage:s=>stages.push(s),onDelta:d=>emitted+=d}
+  await requestAgentTurn(opts)
+  check(requests===2&&emitted==='OK'&&stages.includes('retrying'),'Transient provider failure retries before tool execution')
+  requests=0;emitted=''
+  window.fetch=async()=>{requests++;return new Response('data: '+JSON.stringify({choices:[{delta:{content:'partial'}}]})+'\n\n')}
+  let rejected=false;try{await requestAgentTurn(opts)}catch{rejected=true}
+  check(rejected&&requests===1&&emitted==='partial','Partial visible answer never silently replayed')
+  requests=0;window.fetch=async()=>{requests++;return new Response('',{status:403})}
+  rejected=false;try{await requestAgentTurn(opts)}catch{rejected=true}
+  check(rejected&&requests===1,'Authorization failure is not retried')
+  window.fetch=priorFetch
   window.previewSmokeResult={passed:true,checks}
 }catch(e){window.previewSmokeResult={passed:false,checks,error:String(e)}}
 document.getElementById('result').textContent=JSON.stringify(window.previewSmokeResult)

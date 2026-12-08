@@ -30,13 +30,14 @@ import { useChatStore } from '../../store/chatStore'
 import { useSettingsStore } from '../../store/settingsStore'
 import type { ChatAttachmentReference, ProcessingResultReference } from '../../types'
 import { ToolCallCard } from './ToolCallCard'
+import { ChatMarkdown } from './ChatMarkdown'
 import styles from './ChatView.module.css'
 
 const attachmentConfig = getChatAttachmentConfig()
 const PROCESSABLE_IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp'])
 
 export function ChatView() {
-  const { messages, isSending, error, send, stop } = useChatStore()
+  const { messages, isSending, error, send, stop, progress, step, recovery, resume } = useChatStore()
   const attachments = useAttachmentStore((state) => state.items)
   const attachmentNotice = useAttachmentStore((state) => state.notice)
   const queueFiles = useAttachmentStore((state) => state.queueFiles)
@@ -84,12 +85,15 @@ export function ChatView() {
         await linkToMission(queueIds, missionId)
       }
       const references = referencesFor(queueIds)
-      const accepted = await send(text, references)
-      if (accepted) {
+      const pending = send(text, references)
+      // send enqueues synchronously before the first await. Clear only when accepted.
+      if (useChatStore.getState().isSending) {
         consumeAttachments(queueIds)
-        setText('')
+        setText(current=>current===text?'':current)
         setPickerOpen(false)
       }
+      setSubmitting(false)
+      await pending
     } catch (cause) {
       setComposerError(cause instanceof Error ? cause.message : String(cause))
     } finally {
@@ -122,7 +126,7 @@ export function ChatView() {
         {messages.length === 0 && (
           <div className={styles.empty}>
             {configured
-              ? 'Mission ID өгвөл durable context packet-ийг backend-ээс read-only уншина. Private Asset зураг хавсаргаад processing ready болсны дараа AI derived result-ийг context болгон ашиглана.'
+              ? 'Ямар программ хийх, ямар код засахаа бичээрэй.'
               : 'Эхлээд Settings tab-с backend URL болон token-оо тохируулна уу.'}
           </div>
         )}
@@ -132,7 +136,7 @@ export function ChatView() {
             className={`${styles.bubbleRow} ${message.role === 'user' ? styles.user : styles.assistant}`}
           >
             <div className={styles.bubble}>
-              {message.content || (isSending && message.role === 'assistant' ? '…' : '')}
+              {message.role === 'assistant' ? <ChatMarkdown text={message.content} /> : message.content}
               {message.attachments && message.attachments.length > 0 && (
                 <MessageAttachments attachments={message.attachments} />
               )}
@@ -148,6 +152,7 @@ export function ChatView() {
         ))}
       </div>
 
+      {(isSending || recovery) && <div className={styles.agentProgress} role="status" aria-live="polite">{isSending ? <><LoaderCircle size={16} className={styles.spinning}/><span>{progress}{step>0?' · алхам '+step:''}</span></> : <><AlertCircle size={16}/><span>Өмнөх ажил тасарсан. Бодит төлөвийг шалгаж үргэлжлүүлнэ.</span><button onClick={()=>void resume()}>Үргэлжлүүлэх</button></>}</div>}
       {attachments.length > 0 && (
         <section className={styles.attachmentQueue} aria-label="Attachment upload queue" aria-live="polite">
           <div className={styles.attachmentQueueHeader}>
@@ -220,7 +225,7 @@ export function ChatView() {
         <textarea
           rows={1}
           value={text}
-          placeholder="Mission ID эсвэл хийх ажлаа бичих..."
+          placeholder="Хийх ажлаа бичих..."
           onChange={(event: ChangeEvent<HTMLTextAreaElement>) => { setText(event.target.value); setComposerError('') }}
           onKeyDown={(event: KeyboardEvent<HTMLTextAreaElement>) => {
             if (event.key === 'Enter' && !event.shiftKey) {

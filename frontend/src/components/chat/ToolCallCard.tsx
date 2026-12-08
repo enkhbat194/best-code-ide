@@ -1,25 +1,8 @@
 import type { ToolCall } from '../../types'
 import styles from './ChatView.module.css'
-
-export function ToolCallCard({ call }: { call: ToolCall }) {
-  const statusLabel = call.status === 'running' ? '● running' : call.status === 'error' ? '✕ error' : '✓ done'
-  return (
-    <div className={styles.toolCall}>
-      <div className={styles.toolCallHead}>
-        <span className={styles[call.status]}>{statusLabel}</span>
-        <strong>{call.name}</strong>
-        <span>{summarizeArgs(call.args)}</span>
-      </div>
-      {call.result && <div className={styles.toolResult}>{call.result}</div>}
-    </div>
-  )
-}
-
-function summarizeArgs(args: Record<string, unknown>): string {
-  const entries = Object.entries(args)
-  if (entries.length === 0) return ''
-  return entries
-    .slice(0, 3)
-    .map(([k, v]) => `${k}=${String(v).slice(0, 40)}`)
-    .join(' ')
+const labels:Record<string,string> = {repository_tree:'Төслийн бүтэц унших',repository_read_file:'GitHub файл унших',repository_search_code:'Код хайх',repository_stage_changes:'Өөрчлөлт бэлтгэх',repository_apply_patch:'Кодын засвар бэлтгэх',write_file:'Файл бичих',read_file:'Файл унших',list_files:'Файл жагсаах',preview_run:'Программ ажиллуулж шалгах',delete_file:'Файл устгах',repository_create_branch:'Ажлын branch үүсгэх',push_to_github:'GitHub хадгалалтад бэлтгэх'}
+export function ToolCallCard({call}:{call:ToolCall}) {
+  const statusLabel=call.status==='running'?'Ажиллаж байна':call.status==='error'?'Алдаа':'Хариу ирсэн'
+  const path=typeof call.args.path==='string'?call.args.path:typeof call.args.entry==='string'?call.args.entry:''
+  return <div className={styles.toolCall}><div className={styles.toolCallHead}><span className={styles[call.status]}>{statusLabel}</span><strong>{labels[call.name]??call.name}</strong></div>{path&&<div className={styles.toolPath}>{path}</div>}{call.result&&<details><summary>Дэлгэрэнгүй</summary><div className={styles.toolResult}>{call.result}</div></details>}</div>
 }
