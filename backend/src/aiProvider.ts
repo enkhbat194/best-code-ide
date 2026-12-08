@@ -46,7 +46,7 @@ export function selectProvider(env: Env, id: unknown, paidConsent: unknown) {
 }
 
 export async function requestAi(
-  env: Env, input: { provider?: unknown; allow_paid?: unknown; messages: unknown[]; tools?: unknown[]; stream: boolean },
+  env: Env, input: { provider?: unknown; allow_paid?: unknown; messages: unknown[]; tools?: readonly unknown[]; stream: boolean },
   signal?: AbortSignal,
 ): Promise<Response> {
   const { id, config, key } = selectProvider(env, input.provider, input.allow_paid)
