@@ -29,5 +29,7 @@ test('AI Chat routes Mission tool calls and treats Mission IDs as backend record
   assert.match(localAgentSource, /Mission Canvas records are durable backend objects, not local files/)
   assert.match(localAgentSource, /use mission_context_packet first/)
   assert.match(localAgentSource, /Never ask where a Mission file is when a Mission ID is available/)
-  assert.match(chatViewSource, /Mission ID эсвэл хийх ажлаа бичих/)
+  assert.match(chatViewSource, /placeholder="Хийх ажлаа бичих/)
+  assert.match(chatViewSource, /extractExplicitMissionId\(text\)/)
+  assert.match(chatViewSource, /await getMission\(missionId\)/)
 })
