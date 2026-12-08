@@ -29,3 +29,10 @@ Source: [read-only candidate run](https://github.com/enkhbat194/best-code-ide/ac
 | frontend | workbox-build | moderate | 7.4.1 | 7.4.1 | remaining |
 
 Backend entries are development-only (Wrangler toolchain), still relevant to developer/CI/deployment security. Frontend remaining entries belong to PWA build chain (glob/minimatch/workbox-build/vite-plugin-pwa); npm production classification does not prove they execute on the device. Do not downgrade PWA or force overrides without compatibility evidence. Next candidate explicitly tests Wrangler 4 and PWA dependency resolution. BC-R19 remains active. No paid API or production changes.
+
+## Wrangler and CVE follow-up
+
+- 63 distinct direct GHSA advisories verified via public OSV; 62 have CVE aliases, one has none. Indirect/meta package entries inherit their dependency advisories. Full map is in the JSON report.
+- Wrangler 4.171.1 and its required workers-types 5.20261207.1 resolve all eight backend package records. Candidate passed 225/225 backend tests and typecheck. Original dry-run invoked from the wrong working directory; rerun with explicit configuration is required before acceptance. Exact manifest and lock SHA-256 verified and staged in this PR.
+- Remaining frontend four Moderate records: glob 11.1.0, minimatch 10.2.6, workbox-build 7.4.1, vite-plugin-pwa 1.3.0. Direct advisory CVEs: CVE-2026-118773, CVE-2026-144291, CVE-2026-118764, CVE-2026-140006. Audit recommends downgrading the PWA plugin; no forced downgrade or unsupported transitive major override is applied. These are build-time dependencies but remain in the npm production dependency graph; not a demonstrated browser runtime exploit. Review when a compatible upstream fix is available.
+- Manual frontend deploy previously downloaded Wrangler 3.99.0 outside either lock. Use the tested backend lock's local binary for both workers; preserve main-only deploy gate and credentials. No real deployment.
