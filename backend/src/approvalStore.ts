@@ -49,6 +49,7 @@ export interface ApprovalOperation {
   summary: string
   status: ApprovalStatus
   approval_required: true
+  immutable_review?: boolean
   risk: RiskLevel
   risk_reasons: string[]
   changes: StagedChange[]
@@ -124,6 +125,7 @@ interface DecisionRequest {
   decision: 'approved' | 'rejected'
   actor?: string
   idempotency_key?: string
+  expected_review_version?: string
 }
 
 interface SupersedeRequest {
@@ -454,6 +456,7 @@ export class ApprovalStore {
       if (request.method === 'GET' && segments.length === 2) return json(operation)
 
       if (request.method === 'POST' && segments[2] === 'amend') {
+        if (operation.immutable_review) return json({error:'Immutable review: stage a new approval'},409)
         if (operation.status !== 'pending_approval') {
           return json({ error: `Operation cannot be amended from status ${operation.status}`, operation }, 409)
         }
@@ -520,6 +523,8 @@ export class ApprovalStore {
           }
           return json({ error: `Operation cannot be decided from status ${operation.status}`, operation }, 409)
         }
+        if (body.decision === 'approved' && operation.immutable_review && body.expected_review_version !== operation.updated_at) return json({error:'Review version conflict: refresh and inspect the exact changes'},409)
+        if (body.decision === 'approved' && operation.immutable_review && operation.changes.some(change=>change.diff.length>100_000)) return json({error:'Review diff exceeds visible limit'},409)
         const now = new Date().toISOString()
         const updated: ApprovalOperation = {
           ...operation,

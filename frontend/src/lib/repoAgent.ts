@@ -83,6 +83,7 @@ export interface ApprovalChange {
   path: string
   base_sha: string | null
   diff: string
+  diff_truncated?: boolean
 }
 
 export interface ApprovalOperation {
@@ -104,6 +105,7 @@ export interface ApprovalOperation {
     | 'pull_request_opened'
     | 'completed'
   approval_required: true
+  immutable_review?: boolean
   risk: 'normal' | 'high'
   risk_reasons: string[]
   changes: ApprovalChange[]
@@ -299,10 +301,11 @@ export async function decideApproval(
   operationId: string,
   decision: 'approved' | 'rejected',
   idempotencyKey: string,
+  expectedReviewVersion?: string,
 ): Promise<ApprovalOperation> {
   return rawRequest<ApprovalOperation>(`/api/approvals/${encodeURIComponent(operationId)}/decision`, {
     method: 'POST',
-    body: JSON.stringify({ decision, actor: 'pwa-owner', idempotency_key: idempotencyKey }),
+    body: JSON.stringify({ decision, actor: 'pwa-owner', idempotency_key: idempotencyKey, expected_review_version: expectedReviewVersion }),
   })
 }
 

@@ -111,6 +111,7 @@ export function ChangesView({ onRepair }: { onRepair: () => void }) {
           operation.operation_id,
           decision,
           decisionKey(operation.operation_id, decision),
+          operation.updated_at,
         )
         setApprovals((items) => items.map((item) => item.operation_id === updated.operation_id ? updated : item))
 
@@ -269,6 +270,7 @@ export function ChangesView({ onRepair }: { onRepair: () => void }) {
                 <div key={`${operation.operation_id}:${change.path}`}>
                   <div className={styles.changeMeta}>{change.action.toUpperCase()} · {change.path}</div>
                   <pre className={styles.output}>{change.diff}</pre>
+                  {change.diff_truncated && <p>Diff бүрэн харагдахгүй байна. Жижиг өөрчлөлт болгон дахин бэлтгэнэ үү.</p>}
                 </div>
               ))}
               {['approved','commit_prepared','pushed'].includes(operation.status) && !operation.risk_reasons.includes('branch_deletion') && operation.branch === branch && branch.startsWith('agent/') && (
@@ -292,7 +294,7 @@ export function ChangesView({ onRepair }: { onRepair: () => void }) {
               <div className={styles.actions}>
                 <button
                   className={styles.primary}
-                  disabled={busy || decisionBusyId !== null || operation.status !== 'pending_approval'}
+                  disabled={busy || decisionBusyId !== null || operation.status !== 'pending_approval' || operation.changes.some(change=>change.diff_truncated)}
                   onClick={() => requestDecision(operation, 'approved')}
                 >
                   <ShieldCheck size={14} /> Approve

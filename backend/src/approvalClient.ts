@@ -54,10 +54,11 @@ export async function decideApproval(
   decision: 'approved' | 'rejected',
   actor = 'bestcode-user',
   idempotencyKey?: string,
+  expectedReviewVersion?: string,
 ): Promise<ApprovalOperation> {
   return request<ApprovalOperation>(env, `/operations/${encodeURIComponent(operationId)}/decision`, {
     method: 'POST',
-    body: JSON.stringify({ decision, actor, idempotency_key: idempotencyKey }),
+    body: JSON.stringify({ decision, actor, idempotency_key: idempotencyKey, expected_review_version: expectedReviewVersion }),
   })
 }
 

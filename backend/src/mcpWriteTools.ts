@@ -448,6 +448,7 @@ async function stageOperation(
     summary: operationSummary(args, `Review the exact ${changes.length} proposed file change(s).`),
     status: 'pending_approval',
     approval_required: true,
+    ...(Array.isArray(change) ? { immutable_review: true } : {}),
     risk: risk.risk,
     risk_reasons: risk.reasons,
     changes,
@@ -666,6 +667,7 @@ export async function executeSafeWriteMcpTool(
         const content = patch !== null ? applyUnifiedPatch(existing!.content, patch, path).content : full!
         if (content === existing?.content || content.length > 100000) throw new Error('INVALID_ARGUMENT: empty change or file too large')
         const diff = createUnifiedDiff(path, existing?.content ?? null, content)
+        if (diff.length > 100_000) throw new Error('INVALID_ARGUMENT: diff exceeds complete owner review limit')
         total += content.length + (existing?.content.length ?? 0) + diff.length
         if (total > 220000) throw new Error('INVALID_ARGUMENT: batch exceeds bounded size')
         if (![content, existing?.content ?? '', diff].every(value => scanBoundedWriteContent('repository_write_file', { content: value }).safe)) throw new Error('CONTENT_SAFETY_CONFLICT: batch contains unsafe content')
