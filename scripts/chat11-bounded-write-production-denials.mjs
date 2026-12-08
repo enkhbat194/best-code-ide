@@ -440,11 +440,13 @@ export async function runSupplementalProductionDenials(options) {
       summary: 'Create one isolated file solely to verify the push limit.',
     }, 'file-stage')
     const operationId = staged.operation_id
+    const reviewed = await repository.ownerRequest('read exact synthetic final diff', `/api/approvals/${operationId}`)
+    assert(reviewed.status === 'pending_approval' && reviewed.changes?.length === 1 && reviewed.changes[0].path === repository.fixture.path && !reviewed.changes[0].diff_truncated && reviewed.changes[0].diff === staged.result.diff && typeof reviewed.updated_at === 'string', 'Synthetic final diff review mismatch')
     const approved = await repository.ownerRequest('owner final diff approval', `/api/approvals/${operationId}/decision`, {
       method: 'POST',
       body: JSON.stringify({
         decision: 'approved',
-        actor: 'github-actions-production-owner',
+        expected_review_version: reviewed.updated_at,
         idempotency_key: idempotency(repository.runKey, 'final-diff-approval'),
       }),
     })

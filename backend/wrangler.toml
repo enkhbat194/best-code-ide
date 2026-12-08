@@ -12,7 +12,7 @@ compatibility_date = "2024-11-01"
 #   DEEPSEEK_API_KEY          Optional DeepSeek text agent key, server-side only
 #   ALLOW_PAID_AI              Set true only after explicit owner approval; defaults to disabled
 #   ENABLE_LEGACY_AGENT       Optional; set true only to restore /api/chat
-#   ENABLE_LEGACY_REST_WRITES Optional; set true only to restore direct legacy REST writes
+#   Legacy REST writes always require approval; previous direct-write flags are ignored.
 #   MAX_*_REQUEST_BYTES       Optional per-route request envelope overrides
 #   MAX_ASSET_BYTES           Maximum asset metadata and binary upload size; default is 100 MiB
 #   *_RATE_LIMIT_REQUESTS     Optional owner/unauthorized request ceilings

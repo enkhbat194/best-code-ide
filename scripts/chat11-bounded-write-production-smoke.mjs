@@ -593,11 +593,13 @@ export async function runBoundedWriteProductionSmoke(options) {
     checks.one_file_create_and_patch = true
 
     stage = 'owner_diff_approval'
+    const reviewed = await ownerRequest('read exact synthetic final diff', `/api/approvals/${operationId}`)
+    assert(reviewed.status === 'pending_approval' && reviewed.changes?.length === 1 && reviewed.changes[0].path === fixture.path && !reviewed.changes[0].diff_truncated && reviewed.changes[0].diff === patched.result.diff && typeof reviewed.updated_at === 'string', 'Synthetic final diff review mismatch')
     const approved = await ownerRequest('owner final diff approval', `/api/approvals/${operationId}/decision`, {
       method: 'POST',
       body: JSON.stringify({
         decision: 'approved',
-        actor: 'github-actions-production-owner',
+        expected_review_version: reviewed.updated_at,
         idempotency_key: idempotency(fixture.runKey, 'final-diff-approval'),
       }),
     })

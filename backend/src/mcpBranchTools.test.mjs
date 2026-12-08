@@ -18,6 +18,8 @@ class MemoryStorage {
     this.values.set(key, value)
   }
 
+  async transaction(fn) { return fn(this) }
+
   async list(options = {}) {
     const prefix = options.prefix ?? ''
     return new Map([...this.values].filter(([key]) => key.startsWith(prefix)))
@@ -68,10 +70,11 @@ function installGithubFetch(t, handler) {
 }
 
 async function approve(stub, operationId) {
+  const reviewed = await (await stub.fetch(`https://approval-store/operations/${operationId}`)).json()
   const response = await stub.fetch(`https://approval-store/operations/${operationId}/decision`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ decision: 'approved', actor: 'test-user' }),
+    body: JSON.stringify({ decision: 'approved', expected_review_version: reviewed.updated_at }),
   })
   assert.equal(response.status, 200)
 }
