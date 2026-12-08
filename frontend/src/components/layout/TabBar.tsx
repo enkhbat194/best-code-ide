@@ -3,7 +3,7 @@ import styles from './TabBar.module.css'
 import type { Tab } from '../../App'
 
 const TABS: { id: Tab; label: string; icon: typeof FolderCode }[] = [
-  { id: 'chat', label: 'Mission', icon: Target },
+  { id: 'chat', label: 'AI', icon: Target },
   { id: 'files', label: 'Files', icon: FolderCode },
   { id: 'changes', label: 'Changes', icon: GitCompare },
   { id: 'preview', label: 'Preview', icon: Play },

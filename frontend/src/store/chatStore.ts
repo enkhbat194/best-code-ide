@@ -121,7 +121,7 @@ export const useChatStore = create<ChatState>()(
           }
         } finally {
           if (activeController === controller) activeController = null
-          set({ isSending: false })
+          set((state) => ({ isSending: false, messages: state.messages.filter(message => message.role !== 'assistant' || Boolean(message.content.trim() || message.toolCalls?.length || message.attachments?.length)) }))
         }
         return true
       },

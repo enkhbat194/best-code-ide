@@ -21,107 +21,6 @@ function repoPath(owner: string, repo: string): string {
   return `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`
 }
 
-function refPath(branch: string): string {
-  return branch.split('/').map(encodeURIComponent).join('/')
-}
-
-export interface AtomicFileChange {
-  path: string
-  content?: string
-  delete?: boolean
-}
-
-export interface AtomicCommitResult {
-  sha: string
-  url: string
-  changedFiles: number
-}
-
-/** Commit several file changes as one Git commit, then fast-forward the selected branch. */
-export async function commitFiles(
-  token: string,
-  owner: string,
-  repo: string,
-  branch: string,
-  message: string,
-  changes: AtomicFileChange[],
-): Promise<AtomicCommitResult> {
-  const normalized = changes
-    .map((change) => ({ ...change, path: change.path.trim().replace(/^\/+/, '') }))
-    .filter((change) => change.path)
-
-  if (normalized.length === 0) throw new Error('At least one file change is required')
-  if (normalized.length > 20) throw new Error('A single atomic commit accepts at most 20 file changes')
-  if (new Set(normalized.map((change) => change.path)).size !== normalized.length) {
-    throw new Error('Each changed path must be unique')
-  }
-  const totalChars = normalized.reduce((sum, change) => sum + (change.content?.length ?? 0), 0)
-  if (totalChars > 750_000) throw new Error('Atomic commit content is too large; split it into smaller coherent commits')
-
-  const refRes = await request(token, `${repoPath(owner, repo)}/git/ref/heads/${refPath(branch)}`)
-  if (!refRes.ok) throw new Error(`Branch lookup failed ${refRes.status}: ${await refRes.text()}`)
-  const ref = (await refRes.json()) as { object: { sha: string } }
-  const parentSha = ref.object.sha
-
-  const commitRes = await request(token, `${repoPath(owner, repo)}/git/commits/${parentSha}`)
-  if (!commitRes.ok) throw new Error(`Commit lookup failed ${commitRes.status}: ${await commitRes.text()}`)
-  const parentCommit = (await commitRes.json()) as { tree: { sha: string } }
-  const baseTreeSha = parentCommit.tree.sha
-
-  const recursiveTreeRes = await request(token, `${repoPath(owner, repo)}/git/trees/${baseTreeSha}?recursive=1`)
-  if (!recursiveTreeRes.ok) throw new Error(`Tree lookup failed ${recursiveTreeRes.status}: ${await recursiveTreeRes.text()}`)
-  const recursiveTree = (await recursiveTreeRes.json()) as { tree?: { path: string; type: string; mode: string }[] }
-  const existingModes = new Map(
-    (recursiveTree.tree ?? [])
-      .filter((entry) => entry.type === 'blob')
-      .map((entry) => [entry.path, entry.mode]),
-  )
-
-  const treeEntries = await Promise.all(
-    normalized.map(async (change) => {
-      if (change.delete) {
-        if (!existingModes.has(change.path)) throw new Error(`Cannot delete missing file: ${change.path}`)
-        return { path: change.path, mode: existingModes.get(change.path) ?? '100644', type: 'blob', sha: null }
-      }
-
-      const blobRes = await request(token, `${repoPath(owner, repo)}/git/blobs`, {
-        method: 'POST',
-        body: JSON.stringify({ content: change.content ?? '', encoding: 'utf-8' }),
-      })
-      if (!blobRes.ok) throw new Error(`Blob creation failed for ${change.path}: ${blobRes.status} ${await blobRes.text()}`)
-      const blob = (await blobRes.json()) as { sha: string }
-      return {
-        path: change.path,
-        mode: existingModes.get(change.path) ?? '100644',
-        type: 'blob',
-        sha: blob.sha,
-      }
-    }),
-  )
-
-  const treeRes = await request(token, `${repoPath(owner, repo)}/git/trees`, {
-    method: 'POST',
-    body: JSON.stringify({ base_tree: baseTreeSha, tree: treeEntries }),
-  })
-  if (!treeRes.ok) throw new Error(`Tree creation failed ${treeRes.status}: ${await treeRes.text()}`)
-  const tree = (await treeRes.json()) as { sha: string }
-
-  const newCommitRes = await request(token, `${repoPath(owner, repo)}/git/commits`, {
-    method: 'POST',
-    body: JSON.stringify({ message: message.trim() || 'Update project files', tree: tree.sha, parents: [parentSha] }),
-  })
-  if (!newCommitRes.ok) throw new Error(`Commit creation failed ${newCommitRes.status}: ${await newCommitRes.text()}`)
-  const newCommit = (await newCommitRes.json()) as { sha: string; html_url: string }
-
-  const updateRefRes = await request(token, `${repoPath(owner, repo)}/git/refs/heads/${refPath(branch)}`, {
-    method: 'PATCH',
-    body: JSON.stringify({ sha: newCommit.sha, force: false }),
-  })
-  if (!updateRefRes.ok) throw new Error(`Branch update failed ${updateRefRes.status}: ${await updateRefRes.text()}`)
-
-  return { sha: newCommit.sha, url: newCommit.html_url, changedFiles: normalized.length }
-}
-
 export interface PullRequestResult {
   number: number
   url: string
@@ -135,6 +34,7 @@ export async function createPullRequest(
   repo: string,
   input: { title: string; head: string; base: string; body?: string; draft?: boolean },
 ): Promise<PullRequestResult> {
+  if (input.draft === false) throw new Error('DRAFT_REQUIRED: automated delivery only creates draft PRs')
   const res = await request(token, `${repoPath(owner, repo)}/pulls`, {
     method: 'POST',
     body: JSON.stringify({
@@ -142,7 +42,7 @@ export async function createPullRequest(
       head: input.head,
       base: input.base,
       body: input.body ?? '',
-      draft: input.draft !== false,
+      draft: true,
     }),
   })
   if (!res.ok) throw new Error(`Pull request creation failed ${res.status}: ${await res.text()}`)

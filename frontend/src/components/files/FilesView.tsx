@@ -137,7 +137,7 @@ export function FilesView() {
       <div className={`${styles.list} scroll-y`}>
         {files.length === 0 && (
           <div className={styles.empty}>
-            Дээр owner, repository, branch-аа оруулаад Open file tree дарна уу.
+            Local файл алга. AI Chat-д программ бичүүл, шинэ файл үүсгэ, эсвэл GitHub-аас файл нээ.
           </div>
         )}
         {files
@@ -148,7 +148,7 @@ export function FilesView() {
               <button className={styles.rowPath} onClick={() => void open(file.path)}>
                 {file.path}
               </button>
-              <button className={styles.rowDelete} onClick={() => void remove(file.path)} aria-label={`Delete ${file.path}`}>
+              <button className={styles.rowDelete} onClick={() => { if (window.confirm(`${file.path} local файлыг устгах уу?`)) void remove(file.path) }} aria-label={`Delete ${file.path}`}>
                 <Trash2 size={15} />
               </button>
             </div>

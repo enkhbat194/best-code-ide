@@ -314,3 +314,5 @@
 .error {
   color: var(--danger);
 }
+
+.section > summary { cursor: pointer; font-weight: 600; font-size: 14px; }

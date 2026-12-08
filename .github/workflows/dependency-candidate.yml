@@ -1,0 +1,40 @@
+name: Dependency verification (read-only)
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '**/package.json'
+      - '**/package-lock.json'
+      - '.github/workflows/dependency-candidate.yml'
+      - '.github/workflows/deploy.yml'
+      - 'scripts/dependency-security-gate.mjs'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha }}
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+      - name: Install exact dependency locks
+        run: |
+          npm --prefix backend ci
+          npm --prefix frontend ci
+      - name: Audit exact dependency locks
+        run: node scripts/dependency-security-gate.mjs
+      - name: Bundle backend without deployment
+        working-directory: backend
+        run: ./node_modules/.bin/wrangler deploy --config wrangler.toml --dry-run --outdir /tmp/bestcode-worker-dry-run
+      - name: Build frontend without deployment
+        working-directory: frontend
+        run: |
+          npm run build
+          ../backend/node_modules/.bin/wrangler deploy --config wrangler.toml --dry-run --outdir /tmp/bestcode-frontend-dry-run

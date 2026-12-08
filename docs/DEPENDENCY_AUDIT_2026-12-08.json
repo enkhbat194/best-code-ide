@@ -1,0 +1,3478 @@
+{
+  "source_run": "https://github.com/enkhbat194/best-code-ide/actions/runs/48098688795",
+  "source_commit": "f4920d74ed0e893d516b0fe0342e3bbd1ed0ee0c",
+  "scope_note": "npm production classification is not proof of browser runtime reachability",
+  "totals": [
+    {
+      "stage": "before",
+      "scope": "backend",
+      "full": {
+        "info": 0,
+        "low": 0,
+        "moderate": 1,
+        "high": 7,
+        "critical": 0,
+        "total": 8
+      },
+      "production": {
+        "info": 0,
+        "low": 0,
+        "moderate": 0,
+        "high": 0,
+        "critical": 0,
+        "total": 0
+      }
+    },
+    {
+      "stage": "after",
+      "scope": "backend",
+      "full": {
+        "info": 0,
+        "low": 0,
+        "moderate": 1,
+        "high": 7,
+        "critical": 0,
+        "total": 8
+      },
+      "production": {
+        "info": 0,
+        "low": 0,
+        "moderate": 0,
+        "high": 0,
+        "critical": 0,
+        "total": 0
+      }
+    },
+    {
+      "stage": "before",
+      "scope": "frontend",
+      "full": {
+        "info": 0,
+        "low": 1,
+        "moderate": 7,
+        "high": 6,
+        "critical": 1,
+        "total": 15
+      },
+      "production": {
+        "info": 0,
+        "low": 1,
+        "moderate": 7,
+        "high": 6,
+        "critical": 1,
+        "total": 15
+      }
+    },
+    {
+      "stage": "after",
+      "scope": "frontend",
+      "full": {
+        "info": 0,
+        "low": 0,
+        "moderate": 4,
+        "high": 0,
+        "critical": 0,
+        "total": 4
+      },
+      "production": {
+        "info": 0,
+        "low": 0,
+        "moderate": 4,
+        "high": 0,
+        "critical": 0,
+        "total": 4
+      }
+    }
+  ],
+  "records": [
+    {
+      "scope": "backend",
+      "name": "@fastify/busboy",
+      "severity": "high",
+      "production": false,
+      "before": "2.1.1",
+      "after": "removed",
+      "status": "fixed_in_candidate",
+      "advisories": [
+        {
+          "title": "@fastify/busboy vulnerable to Denial of Service via prototype-named multipart part header",
+          "url": "https://github.com/advisories/GHSA-x8mw-p69m-v3mx",
+          "range": ">=1.0.0 <3.2.1",
+          "severity": "high",
+          "cwe": [
+            "CWE-754"
+          ],
+          "source": 1240982
+        },
+        {
+          "title": "@fastify/busboy vulnerable to CRLF injection via multipart Content-Disposition filename and name",
+          "url": "https://github.com/advisories/GHSA-gxm5-99cw-xjw9",
+          "range": "<3.2.2",
+          "severity": "moderate",
+          "cwe": [
+            "CWE-93"
+          ],
+          "source": 1241276
+        }
+      ],
+      "cves": [
+        "CVE-2026-19481",
+        "CVE-2026-74866"
+      ],
+      "indirect_advisories": []
+    },
+    {
+      "scope": "backend",
+      "name": "esbuild",
+      "severity": "moderate",
+      "production": false,
+      "before": "0.17.19",
+      "after": "0.28.2",
+      "status": "fixed_in_candidate",
+      "advisories": [
+        {
+          "title": "esbuild enables any website to send any requests to the development server and read the response",
+          "url": "https://github.com/advisories/GHSA-67mh-4wv8-2f99",
+          "range": "<=0.24.2",
+          "severity": "moderate",
+          "cwe": [
+            "CWE-346"
+          ],
+          "source": 1102341
+        }
+      ],
+      "cves": [],
+      "indirect_advisories": []
+    },
+    {
+      "scope": "backend",
+      "name": "miniflare",
+      "severity": "high",
+      "production": false,
+      "before": "3.20250718.3",
+      "after": "5.20261203.0-beta",
+      "status": "fixed_in_candidate",
+      "advisories": [
+        "undici",
+        "ws",
+        "zod"
+      ],
+      "cves": [],
+      "indirect_advisories": [
+        "undici",
+        "ws",
+        "zod"
+      ]
+    },
+    {
+      "scope": "backend",
+      "name": "sharp",
+      "severity": "high",
+      "production": false,
+      "before": "0.33.5",
+      "after": "0.35.5",
+      "status": "fixed_in_candidate",
+      "advisories": [
+        {
+          "title": "sharp inherited vulnerabilities in libvips: CVE-2026-33327, CVE-2026-33328, CVE-2026-35590, CVE-2026-35591",
+          "url": "https://github.com/advisories/GHSA-f88m-g3jw-g9cj",
+          "range": "<0.35.0",
+          "severity": "high",
+          "cwe": [
+            "CWE-1395"
+          ],
+          "source": 1124066
+        },
+        {
+          "title": "sharp: Vulnerabilities in libheif: GHSA-g89c-p67h-r497 and GHSA-2jg2-4ch7-h545",
+          "url": "https://github.com/advisories/GHSA-rgj7-g3m4-5g8c",
+          "range": "<0.35.4",
+          "severity": "high",
+          "cwe": [
+            "CWE-122"
+          ],
+          "source": 1193725
+        },
+        {
+          "title": "sharp : Vulnerability in librsvg dependency CVE-2026-96889",
+          "url": "https://github.com/advisories/GHSA-wq5f-xc86-pv6w",
+          "range": "<0.35.5",
+          "severity": "high",
+          "cwe": [
+            "CWE-416",
+            "CWE-1395"
+          ],
+          "source": 1241331
+        }
+      ],
+      "cves": [
+        "CVE-2026-114113",
+        "CVE-2026-33327",
+        "CVE-2026-33328",
+        "CVE-2026-35590",
+        "CVE-2026-35591",
+        "CVE-2026-114112",
+        "CVE-2026-114111",
+        "CVE-2026-96889"
+      ],
+      "indirect_advisories": []
+    },
+    {
+      "scope": "backend",
+      "name": "undici",
+      "severity": "high",
+      "production": false,
+      "before": "5.29.0",
+      "after": "7.30.2",
+      "status": "fixed_in_candidate",
+      "advisories": [
+        "@fastify/busboy",
+        {
+          "title": "Undici has an unbounded decompression chain in HTTP responses on Node.js Fetch API via Content-Encoding leads to resource exhaustion",
+          "url": "https://github.com/advisories/GHSA-g9mf-h72j-4rw9",
+          "range": "<6.23.0",
+          "severity": "moderate",
+          "cwe": [
+            "CWE-770"
+          ],
+          "source": 1112496
+        },
+        {
+          "title": "Undici has an HTTP Request/Response Smuggling issue",
+          "url": "https://github.com/advisories/GHSA-2mjp-6q6p-2qxm",
+          "range": "<6.24.0",
+          "severity": "moderate",
+          "cwe": [
+            "CWE-444"
+          ],
+          "source": 1114594
+        },
+        {
+          "title": "Undici has Unbounded Memory Consumption in WebSocket permessage-deflate Decompression",
+          "url": "https://github.com/advisories/GHSA-vrm6-8vpv-qv8q",
+          "range": "<6.24.0",
+          "severity": "high",
+          "cwe": [
+            "CWE-409"
+          ],
+          "source": 1114638
+        },
+        {
+          "title": "Undici has Unhandled Exception in WebSocket Client Due to Invalid server_max_window_bits Validation",
+          "url": "https://github.com/advisories/GHSA-v9p9-hfj2-hcw8",
+          "range": "<6.24.0",
+          "severity": "high",
+          "cwe": [
+            "CWE-248"
+          ],
+          "source": 1114640
+        },
+        {
+          "title": "Undici has CRLF Injection in undici via `upgrade` option",
+          "url": "https://github.com/advisories/GHSA-4992-7rv2-5pvq",
+          "range": "<6.24.0",
+          "severity": "moderate",
+          "cwe": [
+            "CWE-93"
+          ],
+          "source": 1114642
+        },
+        {
+          "title": "undici vulnerable to HTTP header injection via Set-Cookie percent-decoding",
+          "url": "https://github.com/advisories/GHSA-p88m-4jfj-68fv",
+          "range": "<6.27.0",
+          "severity": "moderate",
+          "cwe": [
+            "CWE-93"
+          ],
+          "source": 1121242
+        },
+        {
+          "title": "undici vulnerable to Set-Cookie SameSite attribute downgrade via permissive substring matching",
+          "url": "https://github.com/advisories/GHSA-g8m3-5g58-fq7m",
+          "range": "<6.27.0",
+          "severity": "low",
+          "cwe": [
+            "CWE-183"
+          ],
+          "source": 1121255
+        },
+        {
+          "title": "undici vulnerable to downstream response desynchronization via retry interceptor",
+          "url": "https://github.com/advisories/GHSA-8xcm-r25x-g524",
+          "range": "<6.28.0",
+          "severity": "moderate",
+          "cwe": [
+            "CWE-444"
+          ],
+          "source": 1130716
+        },
+        {
+          "title": "undici vulnerable to CRLF Injection via blob-like body 'type' property",
+          "url": "https://github.com/advisories/GHSA-m8rv-5g2x-5cg5",
+          "range": "<6.28.0",
+          "severity": "moderate",
+          "cwe": [
+            "CWE-93"
+          ],
+          "source": 1130727
+        },
+        {
+          "title": "undici vulnerable to cookie attribute injection via unsanitized domain and unparsed setCookie fields",
+          "url": "https://github.com/advisories/GHSA-v3r7-h72x-cjcm",
+          "range": "<6.28.0",
+          "severity": "moderate",
+          "cwe": [
+            "CWE-74"
+          ],
+          "source": 1130732
+        },
+        {
+          "title": "undici vulnerable to HTTP response queue poisoning via keep-alive socket reuse",
+          "url": "https://github.com/advisories/GHSA-35p6-xmwp-9g52",
+          "range": "<6.27.0",
+          "severity": "low",
+          "cwe": [
+            "CWE-367"
+          ],
+          "source": 1137243
+        },
+        {
+          "title": "undici vulnerable to downstream response splitting via retry interceptor",
+          "url": "https://github.com/advisories/GHSA-r53p-7pc4-xj5r",
+          "range": "<6.28.1",
+          "severity": "low",
+          "cwe": [
+            "CWE-444"
+          ],
+          "source": 1240039
+        },
+        {
+          "title": "undici vulnerable to TLS certificate validation bypass via dropped tls options in Agent",
+          "url": "https://github.com/advisories/GHSA-2m5v-pch6-74hx",
+          "range": ">=4.0.0 <6.29.1",
+          "severity": "high",
+          "cwe": [
+            "CWE-295"
+          ],
+          "source": 1243476
+        },
+        {
+          "title": "undici vulnerable to Denial of Service via TLS 1.2 certificate-changing renegotiation",
+          "url": "https://github.com/advisories/GHSA-qrxm-fqhp-jwvm",
+          "range": ">=4.2.1 <6.29.1",
+          "severity": "high",
+          "cwe": [
+            "CWE-248",
+            "CWE-617"
+          ],
+          "source": 1243479
+        },
+        {
+          "title": "undici WebSocket client vulnerable to Denial of Service via unbounded automatic PONG buffering",
+          "url": "https://github.com/advisories/GHSA-9fm3-97px-rjf6",
+          "range": ">=5.15.0 <6.29.1",
+          "severity": "moderate",
+          "cwe": [
+            "CWE-400",
+            "CWE-405",
+            "CWE-770"
+          ],
+          "source": 1243482
+        },
+        {
+          "title": "undici WebSocket client vulnerable to denial of service via fragment count bypass",
+          "url": "https://github.com/advisories/GHSA-vxpw-j846-p89q",
+          "range": "<6.27.0",
+          "severity": "high",
+          "cwe": [
+            "CWE-400",
+            "CWE-770"
+          ],
+          "source": 1244534
+        }
+      ],
+      "cves": [
+        "CVE-2026-22036",
+        "CVE-2026-1525",
+        "CVE-2026-1526",
+        "CVE-2026-2229",
+        "CVE-2026-1527",
+        "CVE-2026-9679",
+        "CVE-2026-11525",
+        "CVE-2026-16728",
+        "CVE-2026-15157",
+        "CVE-2026-16729",
+        "CVE-2026-6733",
+        "CVE-2026-18540",
+        "CVE-2026-109383",
+        "CVE-2026-87018",
+        "CVE-2026-109932",
+        "CVE-2026-12151"
+      ],
+      "indirect_advisories": [
+        "@fastify/busboy"
+      ]
+    },
+    {
+      "scope": "backend",
+      "name": "wrangler",
+      "severity": "high",
+      "production": false,
+      "before": "3.114.17",
+      "after": "4.171.1",
+      "status": "fixed_in_candidate",
+      "advisories": [
+        "esbuild",
+        "miniflare",
+        "sharp"
+      ],
+      "cves": [],
+      "indirect_advisories": [
+        "esbuild",
+        "miniflare",
+        "sharp"
+      ]
+    },
+    {
+      "scope": "backend",
+      "name": "ws",
+      "severity": "high",
+      "production": false,
+      "before": "8.18.0",
+      "after": "8.23.1",
+      "status": "fixed_in_candidate",
+      "advisories": [
+        {
+          "title": "ws: Uninitialized memory disclosure",
+          "url": "https://github.com/advisories/GHSA-58qx-3vcg-4xpx",
+          "range": ">=8.0.0 <8.20.1",
+          "severity": "moderate",
+          "cwe": [
+            "CWE-908"
+          ],
+          "source": 1119108
+        },
+        {
+          "title": "ws: Memory exhaustion DoS from tiny fragments and data chunks",
+          "url": "https://github.com/advisories/GHSA-96hv-2xvq-fx4p",
+          "range": ">=8.0.0 <8.21.0",
+          "severity": "high",
+          "cwe": [
+            "CWE-400",
+            "CWE-770",
+            "CWE-1050"
+          ],
+          "source": 1123259
+        },
+        {
+          "title": "ws: Memory exhaustion DoS via unbounded automatic pong responses",
+          "url": "https://github.com/advisories/GHSA-37g9-w4hg-h9qr",
+          "range": ">=8.0.0 <8.23.0",
+          "severity": "high",
+          "cwe": [
+            "CWE-400",
+            "CWE-770"
+          ],
+          "source": 1251030
+        }
+      ],
+      "cves": [
+        "CVE-2026-45736",
+        "CVE-2026-48779",
+        "CVE-2026-140009"
+      ],
+      "indirect_advisories": []
+    },
+    {
+      "scope": "backend",
+      "name": "zod",
+      "severity": "high",
+      "production": false,
+      "before": "3.22.3",
+      "after": "removed",
+      "status": "fixed_in_candidate",
+      "advisories": [
+        {
+          "title": "Zod can exhaust memory while validating oversized constrained collections",
+          "url": "https://github.com/advisories/GHSA-mrhx-c7xc-m3w5",
+          "range": "<4.6.6",
+          "severity": "high",
+          "cwe": [
+            "CWE-770"
+          ],
+          "source": 1243066
+        }
+      ],
+      "cves": [
+        "CVE-2023-54404"
+      ],
+      "indirect_advisories": []
+    },
+    {
+      "scope": "frontend",
+      "name": "baseline-browser-mapping",
+      "severity": "moderate",
+      "production": true,
+      "before": "2.10.43",
+      "after": "2.11.43",
+      "status": "fixed",
+      "advisories": [
+        {
+          "title": "baseline-browser-mapping process termination on invalid input causes denial of service",
+          "url": "https://github.com/advisories/GHSA-w5vr-8v7q-w6rv",
+          "range": ">=2.0.0 <2.11.0",
+          "severity": "moderate",
+          "cwe": [
+            "CWE-705"
+          ],
+          "source": 1193686
+        }
+      ],
+      "cves": [
+        "CVE-2026-45819"
+      ],
+      "indirect_advisories": []
+    },
+    {
+      "scope": "frontend",
+      "name": "brace-expansion",
+      "severity": "high",
+      "production": true,
+      "before": "5.0.7, 2.1.2",
+      "after": "5.1.4, 2.1.8",
+      "status": "fixed",
+      "advisories": [
+        {
+          "title": "brace-expansion: DoS via unbounded expansion length causing an out-of-memory process crash",
+          "url": "https://github.com/advisories/GHSA-mh99-v99m-4gvg",
+          "range": ">=2.0.0 <2.1.3",
+          "severity": "high",
+          "cwe": [
+            "CWE-400",
+            "CWE-770"
+          ],
+          "source": 1130589
+        },
+        {
+          "title": "brace-expansion: DoS via unbounded expansion length causing an out-of-memory process crash",
+          "url": "https://github.com/advisories/GHSA-mh99-v99m-4gvg",
+          "range": ">=4.0.0 <5.0.8",
+          "severity": "high",
+          "cwe": [
+            "CWE-400",
+            "CWE-770"
+          ],
+          "source": 1130591
+        },
+        {
+          "title": "brace-expansion: DoS via unbounded intermediate arrays, bypassing the CVE-2026-14257 mitigation",
+          "url": "https://github.com/advisories/GHSA-rgw5-rvv9-x895",
+          "range": ">=4.0.0 <5.0.9",
+          "severity": "high",
+          "cwe": [
+            "CWE-400",
+            "CWE-770"
+          ],
+          "source": 1130734
+        },
+        {
+          "title": "brace-expansion: DoS via unbounded intermediate arrays, bypassing the CVE-2026-14257 mitigation",
+          "url": "https://github.com/advisories/GHSA-rgw5-rvv9-x895",
+          "range": ">=2.0.0 <2.1.4",
+          "severity": "high",
+          "cwe": [
+            "CWE-400",
+            "CWE-770"
+          ],
+          "source": 1130736
+        },
+        {
+          "title": "brace-expansion: Quadratic-time expansion of the `{a},b}` rewrite causes CPU denial of service",
+          "url": "https://github.com/advisories/GHSA-q2hr-2g5m-vwhr",
+          "range": ">=2.0.0 <2.1.7",
+          "severity": "moderate",
+          "cwe": [
+            "CWE-400",
+            "CWE-407"
+          ],
+          "source": 1240101
+        },
+        {
+          "title": "brace-expansion: Quadratic-time expansion of the `{a},b}` rewrite causes CPU denial of service",
+          "url": "https://github.com/advisories/GHSA-q2hr-2g5m-vwhr",
+          "range": ">=4.0.0 <5.0.12",
+          "severity": "moderate",
+          "cwe": [
+            "CWE-400",
+            "CWE-407"
+          ],
+          "source": 1240103
+        },
+        {
+          "title": "brace-expansion: DoS via uncontrolled recursion on nested brace groups causing stack exhaustion",
+          "url": "https://github.com/advisories/GHSA-qhr7-859c-m2p7",
+          "range": ">=2.0.0 <2.1.6",
+          "severity": "high",
+          "cwe": [
+            "CWE-400",
+            "CWE-674"
+          ],
+          "source": 1240105
+        },
+        {
+          "title": "brace-expansion: DoS via uncontrolled recursion on nested brace groups causing stack exhaustion",
+          "url": "https://github.com/advisories/GHSA-qhr7-859c-m2p7",
+          "range": ">=4.0.0 <5.0.11",
+          "severity": "high",
+          "cwe": [
+            "CWE-400",
+            "CWE-674"
+          ],
+          "source": 1240107
+        },
+        {
+          "title": "brace-expansion: DoS via uncontrolled recursion in parseCommaParts causing stack exhaustion",
+          "url": "https://github.com/advisories/GHSA-6j4f-fj2g-mc7p",
+          "range": ">=2.0.0 <2.1.5",
+          "severity": "high",
+          "cwe": [
+            "CWE-400",
+            "CWE-674"
+          ],
+          "source": 1240109
+        },
+        {
+          "title": "brace-expansion: DoS via uncontrolled recursion in parseCommaParts causing stack exhaustion",
+          "url": "https://github.com/advisories/GHSA-6j4f-fj2g-mc7p",
+          "range": ">=4.0.0 <5.0.10",
+          "severity": "high",
+          "cwe": [
+            "CWE-400",
+            "CWE-674"
+          ],
+          "source": 1240111
+        }
+      ],
+      "cves": [
+        "CVE-2026-14257",
+        "CVE-2026-69152",
+        "CVE-2026-102277",
+        "CVE-2026-102278",
+        "CVE-2026-102276"
+      ],
+      "indirect_advisories": []
+    },
+    {
+      "scope": "frontend",
+      "name": "browserslist",
+      "severity": "high",
+      "production": true,
+      "before": "4.28.6",
+      "after": "4.29.6",
+      "status": "fixed",
+      "advisories": [
+        {
+          "title": "Browserslist: Unbounded memory growth (no cache eviction) via distinct query results, leading to eventual OOM",
+          "url": "https://github.com/advisories/GHSA-c83g-rgw3-j3cx",
+          "range": "<=4.28.6",
+          "severity": "high",
+          "cwe": [
+            "CWE-770"
+          ],
+          "source": 1153171
+        },
+        {
+          "title": "Browserslist: Uncaught crash / prototype write via untrusted browserslist-stats.json custom stats (normalizeStats)",
+          "url": "https://github.com/advisories/GHSA-73wf-gq98-2v4g",
+          "range": "<=4.28.6",
+          "severity": "high",
+          "cwe": [
+            "CWE-248",
+            "CWE-1321"
+          ],
+          "source": 1153172
+        }
+      ],
+      "cves": [
+        "CVE-2026-73089",
+        "CVE-2026-73088"
+      ],
+      "indirect_advisories": []
+    },
+    {
+      "scope": "frontend",
+      "name": "cross-spawn",
+      "severity": "critical",
+      "production": true,
+      "before": "7.0.6",
+      "after": "7.1.2",
+      "status": "fixed",
+      "advisories": [
+        {
+          "title": "cross-spawn: Command injection on Windows when spawning batch files",
+          "url": "https://github.com/advisories/GHSA-ghv9-86vm-4v8m",
+          "range": ">=7.0.0 <7.1.0",
+          "severity": "critical",
+          "cwe": [
+            "CWE-78"
+          ],
+          "source": 1250823
+        },
+        {
+          "title": "cross-spawn: Argument injection on Windows via backslashes before a double quote",
+          "url": "https://github.com/advisories/GHSA-m6qr-m48x-3xhh",
+          "range": ">=7.0.4 <7.1.0",
+          "severity": "high",
+          "cwe": [
+            "CWE-88"
+          ],
+          "source": 1251546
+        },
+        {
+          "title": "cross-spawn: Command injection on Windows when the command is not a plain program name or path",
+          "url": "https://github.com/advisories/GHSA-w3gc-668g-rf8f",
+          "range": ">=7.0.0 <7.1.1",
+          "severity": "high",
+          "cwe": [
+            "CWE-78"
+          ],
+          "source": 1251581
+        }
+      ],
+      "cves": [
+        "CVE-2026-137199",
+        "CVE-2026-137198",
+        "CVE-2026-137197"
+      ],
+      "indirect_advisories": []
+    },
+    {
+      "scope": "frontend",
+      "name": "fast-uri",
+      "severity": "high",
+      "production": true,
+      "before": "3.1.3",
+      "after": "3.1.9",
+      "status": "fixed",
+      "advisories": [
+        {
+          "title": "fast-uri vulnerable to host confusion via literal backslash authority delimiter",
+          "url": "https://github.com/advisories/GHSA-v2hh-gcrm-f6hx",
+          "range": ">=3.0.0 <=3.1.3",
+          "severity": "high",
+          "cwe": [
+            "CWE-436"
+          ],
+          "source": 1124064
+        },
+        {
+          "title": "fast-uri vulnerable to host confusion via backslash authority introducer",
+          "url": "https://github.com/advisories/GHSA-7p8r-x3mc-p8w7",
+          "range": ">=3.0.0 <3.1.5",
+          "severity": "high",
+          "cwe": [
+            "CWE-436"
+          ],
+          "source": 1130720
+        },
+        {
+          "title": "fast-uri vulnerable to host confusion via skipped IDN canonicalization on scheme-relative references",
+          "url": "https://github.com/advisories/GHSA-5jgf-p345-68v8",
+          "range": ">=3.1.3 <3.1.6",
+          "severity": "high",
+          "cwe": [
+            "CWE-436"
+          ],
+          "source": 1158521
+        },
+        {
+          "title": "fast-uri vulnerable to server-side request forgery via malformed IPv6 normalization",
+          "url": "https://github.com/advisories/GHSA-f65p-4m7j-42xc",
+          "range": ">=3.0.0 <3.1.6",
+          "severity": "high",
+          "cwe": [
+            "CWE-20",
+            "CWE-918"
+          ],
+          "source": 1158524
+        },
+        {
+          "title": "fast-uri vulnerable to server-side request forgery via repeated hostname percent-decoding",
+          "url": "https://github.com/advisories/GHSA-fph4-wmhf-6fwf",
+          "range": ">=3.1.2 <3.1.6",
+          "severity": "high",
+          "cwe": [
+            "CWE-174",
+            "CWE-918"
+          ],
+          "source": 1158527
+        },
+        {
+          "title": "fast-uri vulnerable to host confusion via percent-encoded scheme normalization",
+          "url": "https://github.com/advisories/GHSA-jqff-g426-hqxp",
+          "range": ">=3.0.0 <3.1.6",
+          "severity": "high",
+          "cwe": [
+            "CWE-177"
+          ],
+          "source": 1158530
+        },
+        {
+          "title": "fast-uri vulnerable to authority injection via an unvalidated port in serialize",
+          "url": "https://github.com/advisories/GHSA-qw65-cvwx-89v3",
+          "range": ">=3.0.0 <3.1.7",
+          "severity": "high",
+          "cwe": [
+            "CWE-116"
+          ],
+          "source": 1239943
+        },
+        {
+          "title": "fast-uri vulnerable to inconsistent host case normalization via percent-encoded octets",
+          "url": "https://github.com/advisories/GHSA-hrr3-gc8f-f4qj",
+          "range": ">=3.0.0 <3.1.8",
+          "severity": "moderate",
+          "cwe": [
+            "CWE-178"
+          ],
+          "source": 1240091
+        },
+        {
+          "title": "fast-uri vulnerable to URI scheme spoofing via percent-encoded scheme decoding",
+          "url": "https://github.com/advisories/GHSA-w74x-v6f9-j3xg",
+          "range": ">=3.0.0 <3.1.9",
+          "severity": "moderate",
+          "cwe": [
+            "CWE-172",
+            "CWE-180"
+          ],
+          "source": 1243098
+        },
+        {
+          "title": "fast-uri vulnerable to improper path equivalence in relative reference normalization",
+          "url": "https://github.com/advisories/GHSA-xhq7-xmqj-769h",
+          "range": ">=3.0.0 <3.1.9",
+          "severity": "low",
+          "cwe": [
+            "CWE-41"
+          ],
+          "source": 1243101
+        },
+        {
+          "title": "fast-uri vulnerable to host confusion via unchecked WHATWG host canonicalization",
+          "url": "https://github.com/advisories/GHSA-wjr9-j795-jxcr",
+          "range": ">=3.1.3 <3.1.9",
+          "severity": "moderate",
+          "cwe": [
+            "CWE-20",
+            "CWE-436"
+          ],
+          "source": 1243104
+        },
+        {
+          "title": "fast-uri vulnerable to scheme injection via an unescaped first-segment colon in suffix references",
+          "url": "https://github.com/advisories/GHSA-333x-w4r6-6crp",
+          "range": ">=3.0.0 <3.1.9",
+          "severity": "low",
+          "cwe": [
+            "CWE-41",
+            "CWE-116"
+          ],
+          "source": 1243107
+        }
+      ],
+      "cves": [
+        "CVE-2026-16221",
+        "CVE-2026-18446",
+        "CVE-2026-75931",
+        "CVE-2026-75975",
+        "CVE-2026-75899",
+        "CVE-2026-76172",
+        "CVE-2026-84292",
+        "CVE-2026-86472",
+        "CVE-2026-110306",
+        "CVE-2026-110095",
+        "CVE-2026-110180",
+        "CVE-2026-110725"
+      ],
+      "indirect_advisories": []
+    },
+    {
+      "scope": "frontend",
+      "name": "glob",
+      "severity": "moderate",
+      "production": true,
+      "before": "11.1.0",
+      "after": "11.1.0",
+      "status": "remaining",
+      "advisories": [
+        {
+          "title": "Glob: AbortSignal cancellation bypass allows post-timeout filesystem traversal",
+          "url": "https://github.com/advisories/GHSA-3g3m-2fjr-6pw4",
+          "range": ">=9.0.0 <13.0.7",
+          "severity": "moderate",
+          "cwe": [
+            "CWE-400"
+          ],
+          "source": 1250742
+        },
+        {
+          "title": "Glob: Absolute `ignore` pattern silently bypassed when `root`/`cwd` path contains braces",
+          "url": "https://github.com/advisories/GHSA-c6wh-w8c3-cv3g",
+          "range": "<=14.0.5",
+          "severity": "moderate",
+          "cwe": [
+            "CWE-20",
+            "CWE-693"
+          ],
+          "source": 1251594
+        },
+        "minimatch"
+      ],
+      "cves": [
+        "CVE-2026-118773",
+        "CVE-2026-144291"
+      ],
+      "indirect_advisories": [
+        "minimatch"
+      ]
+    },
+    {
+      "scope": "frontend",
+      "name": "minimatch",
+      "severity": "moderate",
+      "production": true,
+      "before": "10.2.5",
+      "after": "10.2.6",
+      "status": "remaining",
+      "advisories": [
+        {
+          "title": "minimatch has potential denial of service via globparts amplification",
+          "url": "https://github.com/advisories/GHSA-g3hv-75wg-m249",
+          "range": ">=7.0.0 <11.0.1",
+          "severity": "moderate",
+          "cwe": [
+            "CWE-405"
+          ],
+          "source": 1244623
+        },
+        {
+          "title": "minimatch: minimatch.escape() output matches more or less than the literal input",
+          "url": "https://github.com/advisories/GHSA-c859-jr93-m5j4",
+          "range": ">=7.4.0 <=11.0.7",
+          "severity": "moderate",
+          "cwe": [
+            "CWE-116"
+          ],
+          "source": 1251034
+        }
+      ],
+      "cves": [
+        "CVE-2026-118764",
+        "CVE-2026-140006"
+      ],
+      "indirect_advisories": []
+    },
+    {
+      "scope": "frontend",
+      "name": "nanoid",
+      "severity": "high",
+      "production": true,
+      "before": "3.3.16",
+      "after": "3.3.20",
+      "status": "fixed",
+      "advisories": [
+        {
+          "title": "nanoid: custom generators can loop indefinitely when size is zero",
+          "url": "https://github.com/advisories/GHSA-2v37-7h3g-55p8",
+          "range": "<3.3.18",
+          "severity": "high",
+          "cwe": [
+            "CWE-835"
+          ],
+          "source": 1139427
+        }
+      ],
+      "cves": [
+        "CVE-2026-67213"
+      ],
+      "indirect_advisories": []
+    },
+    {
+      "scope": "frontend",
+      "name": "postcss",
+      "severity": "moderate",
+      "production": true,
+      "before": "8.5.19",
+      "after": "8.5.34",
+      "status": "fixed",
+      "advisories": [
+        {
+          "title": "PostCSS: incomplete fix of GHSA-6g55-p6wh-862q — attacker-controlled sourceMappingURL reads arbitrary .map files when `from` is unset",
+          "url": "https://github.com/advisories/GHSA-fxqj-rqcc-2cmp",
+          "range": "<=8.5.22",
+          "severity": "moderate",
+          "cwe": [
+            "CWE-22",
+            "CWE-200"
+          ],
+          "source": 1130709
+        }
+      ],
+      "cves": [
+        "CVE-2026-69153"
+      ],
+      "indirect_advisories": []
+    },
+    {
+      "scope": "frontend",
+      "name": "serialize-javascript",
+      "severity": "low",
+      "production": true,
+      "before": "7.0.7",
+      "after": "7.1.5",
+      "status": "fixed",
+      "advisories": [
+        {
+          "title": "Serialize JavaScript: Cross-site scripting (XSS) via unescaped </script at the end of a serialized function body",
+          "url": "https://github.com/advisories/GHSA-m5mm-p8h7-m29v",
+          "range": "<7.1.3",
+          "severity": "low",
+          "cwe": [
+            "CWE-79"
+          ],
+          "source": 1243082
+        }
+      ],
+      "cves": [
+        "CVE-2026-115754",
+        "CVE-2026-115897"
+      ],
+      "indirect_advisories": []
+    },
+    {
+      "scope": "frontend",
+      "name": "source-map-js",
+      "severity": "high",
+      "production": true,
+      "before": "1.2.1",
+      "after": "1.3.0",
+      "status": "fixed",
+      "advisories": [
+        {
+          "title": "source-map-js allows event-loop denial of service through indexed source-map section offsets",
+          "url": "https://github.com/advisories/GHSA-68fv-2mgg-jv7q",
+          "range": ">=1.0.0 <1.2.2",
+          "severity": "high",
+          "cwe": [
+            "CWE-1284"
+          ],
+          "source": 1241209
+        }
+      ],
+      "cves": [
+        "CVE-2026-93749"
+      ],
+      "indirect_advisories": []
+    },
+    {
+      "scope": "frontend",
+      "name": "terser",
+      "severity": "moderate",
+      "production": true,
+      "before": "5.49.0",
+      "after": "5.51.4",
+      "status": "fixed",
+      "advisories": [
+        {
+          "title": "Terser: Input sourcemap sourcesContent leaks, revealing input source code",
+          "url": "https://github.com/advisories/GHSA-6jpm-p5cq-9q44",
+          "range": ">=5.0.0 <5.51.3",
+          "severity": "moderate",
+          "cwe": [
+            "CWE-540"
+          ],
+          "source": 1251040
+        }
+      ],
+      "cves": [
+        "CVE-2026-140012"
+      ],
+      "indirect_advisories": []
+    },
+    {
+      "scope": "frontend",
+      "name": "vite",
+      "severity": "high",
+      "production": true,
+      "before": "8.1.5",
+      "after": "8.4.2",
+      "status": "fixed",
+      "advisories": [
+        {
+          "title": "launch-editor: escapeCmdArgs() omits % escaping on Windows",
+          "url": "https://github.com/advisories/GHSA-698v-4r3x-3vcv",
+          "range": ">=8.0.0 <=8.1.5",
+          "severity": "moderate",
+          "cwe": [
+            "CWE-78"
+          ],
+          "source": 1242624
+        },
+        {
+          "title": "launch-editor: Editor CLI flag misinterpretation causing arbitrary command execution for some editors",
+          "url": "https://github.com/advisories/GHSA-r825-w8mm-5pxw",
+          "range": ">=8.0.0 <=8.1.5",
+          "severity": "moderate",
+          "cwe": [
+            "CWE-88"
+          ],
+          "source": 1242653
+        },
+        {
+          "title": "launch-editor: `fs.existsSync()` existence check can be bypassed on Windows",
+          "url": "https://github.com/advisories/GHSA-587h-7wmj-h5pm",
+          "range": ">=8.0.0 <=8.1.5",
+          "severity": "high",
+          "cwe": [
+            "CWE-77"
+          ],
+          "source": 1242660
+        },
+        {
+          "title": "Vite: Cross origin script execution through Vite custom middleware",
+          "url": "https://github.com/advisories/GHSA-9jrq-w75r-8gcw",
+          "range": ">=8.0.0 <=8.1.5",
+          "severity": "low",
+          "cwe": [
+            "CWE-80"
+          ],
+          "source": 1242726
+        },
+        {
+          "title": "Vite: Files outside `server.fs.allow` could be served when project paths match system paths on non-Windows machine",
+          "url": "https://github.com/advisories/GHSA-rq7h-c2jc-7f22",
+          "range": ">=8.0.0 <=8.1.5",
+          "severity": "moderate",
+          "cwe": [
+            "CWE-22",
+            "CWE-284"
+          ],
+          "source": 1242732
+        }
+      ],
+      "cves": [
+        "CVE-2026-112943",
+        "CVE-2026-112944",
+        "CVE-2026-112942",
+        "CVE-2026-112945",
+        "CVE-2026-112946"
+      ],
+      "indirect_advisories": []
+    },
+    {
+      "scope": "frontend",
+      "name": "vite-plugin-pwa",
+      "severity": "moderate",
+      "production": true,
+      "before": "1.3.0",
+      "after": "1.3.0",
+      "status": "remaining",
+      "advisories": [
+        "workbox-build"
+      ],
+      "cves": [],
+      "indirect_advisories": [
+        "workbox-build"
+      ]
+    },
+    {
+      "scope": "frontend",
+      "name": "workbox-build",
+      "severity": "moderate",
+      "production": true,
+      "before": "7.4.1",
+      "after": "7.4.1",
+      "status": "remaining",
+      "advisories": [
+        "glob"
+      ],
+      "cves": [],
+      "indirect_advisories": [
+        "glob"
+      ]
+    }
+  ],
+  "raw_rows": [
+    {
+      "stage": "before",
+      "scope": "backend",
+      "name": "@fastify/busboy",
+      "severity": "high",
+      "production": false,
+      "nodes": [
+        {
+          "path": "node_modules/@fastify/busboy",
+          "version": "2.1.1"
+        }
+      ],
+      "range": "<=3.2.1",
+      "fix": {
+        "name": "wrangler",
+        "version": "4.171.1",
+        "isSemVerMajor": true
+      },
+      "via": [
+        {
+          "title": "@fastify/busboy vulnerable to Denial of Service via prototype-named multipart part header",
+          "url": "https://github.com/advisories/GHSA-x8mw-p69m-v3mx",
+          "range": ">=1.0.0 <3.2.1",
+          "severity": "high",
+          "cwe": [
+            "CWE-754"
+          ],
+          "source": 1240982
+        },
+        {
+          "title": "@fastify/busboy vulnerable to CRLF injection via multipart Content-Disposition filename and name",
+          "url": "https://github.com/advisories/GHSA-gxm5-99cw-xjw9",
+          "range": "<3.2.2",
+          "severity": "moderate",
+          "cwe": [
+            "CWE-93"
+          ],
+          "source": 1241276
+        }
+      ]
+    },
+    {
+      "stage": "before",
+      "scope": "backend",
+      "name": "esbuild",
+      "severity": "moderate",
+      "production": false,
+      "nodes": [
+        {
+          "path": "node_modules/esbuild",
+          "version": "0.17.19"
+        }
+      ],
+      "range": "<=0.24.2",
+      "fix": {
+        "name": "wrangler",
+        "version": "4.171.1",
+        "isSemVerMajor": true
+      },
+      "via": [
+        {
+          "title": "esbuild enables any website to send any requests to the development server and read the response",
+          "url": "https://github.com/advisories/GHSA-67mh-4wv8-2f99",
+          "range": "<=0.24.2",
+          "severity": "moderate",
+          "cwe": [
+            "CWE-346"
+          ],
+          "source": 1102341
+        }
+      ]
+    },
+    {
+      "stage": "before",
+      "scope": "backend",
+      "name": "miniflare",
+      "severity": "high",
+      "production": false,
+      "nodes": [
+        {
+          "path": "node_modules/miniflare",
+          "version": "3.20250718.3"
+        }
+      ],
+      "range": "<=0.0.0-fff677e35 || 0.20230628.0 - 0.20230908.0 || 2.0.0-next.1 - 4.20260518.0",
+      "fix": {
+        "name": "wrangler",
+        "version": "4.171.1",
+        "isSemVerMajor": true
+      },
+      "via": [
+        "undici",
+        "ws",
+        "zod"
+      ]
+    },
+    {
+      "stage": "before",
+      "scope": "backend",
+      "name": "sharp",
+      "severity": "high",
+      "production": false,
+      "nodes": [
+        {
+          "path": "node_modules/sharp",
+          "version": "0.33.5"
+        }
+      ],
+      "range": "<=0.35.5-rc.1",
+      "fix": {
+        "name": "wrangler",
+        "version": "4.171.1",
+        "isSemVerMajor": true
+      },
+      "via": [
+        {
+          "title": "sharp inherited vulnerabilities in libvips: CVE-2026-33327, CVE-2026-33328, CVE-2026-35590, CVE-2026-35591",
+          "url": "https://github.com/advisories/GHSA-f88m-g3jw-g9cj",
+          "range": "<0.35.0",
+          "severity": "high",
+          "cwe": [
+            "CWE-1395"
+          ],
+          "source": 1124066
+        },
+        {
+          "title": "sharp: Vulnerabilities in libheif: GHSA-g89c-p67h-r497 and GHSA-2jg2-4ch7-h545",
+          "url": "https://github.com/advisories/GHSA-rgj7-g3m4-5g8c",
+          "range": "<0.35.4",
+          "severity": "high",
+          "cwe": [
+            "CWE-122"
+          ],
+          "source": 1193725
+        },
+        {
+          "title": "sharp : Vulnerability in librsvg dependency CVE-2026-96889",
+          "url": "https://github.com/advisories/GHSA-wq5f-xc86-pv6w",
+          "range": "<0.35.5",
+          "severity": "high",
+          "cwe": [
+            "CWE-416",
+            "CWE-1395"
+          ],
+          "source": 1241331
+        }
+      ]
+    },
+    {
+      "stage": "before",
+      "scope": "backend",
+      "name": "undici",
+      "severity": "high",
+      "production": false,
+      "nodes": [
+        {
+          "path": "node_modules/undici",
+          "version": "5.29.0"
+        }
+      ],
+      "range": "<=6.29.0",
+      "fix": {
+        "name": "wrangler",
+        "version": "4.171.1",
+        "isSemVerMajor": true
+      },
+      "via": [
+        "@fastify/busboy",
+        {
+          "title": "Undici has an unbounded decompression chain in HTTP responses on Node.js Fetch API via Content-Encoding leads to resource exhaustion",
+          "url": "https://github.com/advisories/GHSA-g9mf-h72j-4rw9",
+          "range": "<6.23.0",
+          "severity": "moderate",
+          "cwe": [
+            "CWE-770"
+          ],
+          "source": 1112496
+        },
+        {
+          "title": "Undici has an HTTP Request/Response Smuggling issue",
+          "url": "https://github.com/advisories/GHSA-2mjp-6q6p-2qxm",
+          "range": "<6.24.0",
+          "severity": "moderate",
+          "cwe": [
+            "CWE-444"
+          ],
+          "source": 1114594
+        },
+        {
+          "title": "Undici has Unbounded Memory Consumption in WebSocket permessage-deflate Decompression",
+          "url": "https://github.com/advisories/GHSA-vrm6-8vpv-qv8q",
+          "range": "<6.24.0",
+          "severity": "high",
+          "cwe": [
+            "CWE-409"
+          ],
+          "source": 1114638
+        },
+        {
+          "title": "Undici has Unhandled Exception in WebSocket Client Due to Invalid server_max_window_bits Validation",
+          "url": "https://github.com/advisories/GHSA-v9p9-hfj2-hcw8",
+          "range": "<6.24.0",
+          "severity": "high",
+          "cwe": [
+            "CWE-248"
+          ],
+          "source": 1114640
+        },
+        {
+          "title": "Undici has CRLF Injection in undici via `upgrade` option",
+          "url": "https://github.com/advisories/GHSA-4992-7rv2-5pvq",
+          "range": "<6.24.0",
+          "severity": "moderate",
+          "cwe": [
+            "CWE-93"
+          ],
+          "source": 1114642
+        },
+        {
+          "title": "undici vulnerable to HTTP header injection via Set-Cookie percent-decoding",
+          "url": "https://github.com/advisories/GHSA-p88m-4jfj-68fv",
+          "range": "<6.27.0",
+          "severity": "moderate",
+          "cwe": [
+            "CWE-93"
+          ],
+          "source": 1121242
+        },
+        {
+          "title": "undici vulnerable to Set-Cookie SameSite attribute downgrade via permissive substring matching",
+          "url": "https://github.com/advisories/GHSA-g8m3-5g58-fq7m",
+          "range": "<6.27.0",
+          "severity": "low",
+          "cwe": [
+            "CWE-183"
+          ],
+          "source": 1121255
+        },
+        {
+          "title": "undici vulnerable to downstream response desynchronization via retry interceptor",
+          "url": "https://github.com/advisories/GHSA-8xcm-r25x-g524",
+          "range": "<6.28.0",
+          "severity": "moderate",
+          "cwe": [
+            "CWE-444"
+          ],
+          "source": 1130716
+        },
+        {
+          "title": "undici vulnerable to CRLF Injection via blob-like body 'type' property",
+          "url": "https://github.com/advisories/GHSA-m8rv-5g2x-5cg5",
+          "range": "<6.28.0",
+          "severity": "moderate",
+          "cwe": [
+            "CWE-93"
+          ],
+          "source": 1130727
+        },
+        {
+          "title": "undici vulnerable to cookie attribute injection via unsanitized domain and unparsed setCookie fields",
+          "url": "https://github.com/advisories/GHSA-v3r7-h72x-cjcm",
+          "range": "<6.28.0",
+          "severity": "moderate",
+          "cwe": [
+            "CWE-74"
+          ],
+          "source": 1130732
+        },
+        {
+          "title": "undici vulnerable to HTTP response queue poisoning via keep-alive socket reuse",
+          "url": "https://github.com/advisories/GHSA-35p6-xmwp-9g52",
+          "range": "<6.27.0",
+          "severity": "low",
+          "cwe": [
+            "CWE-367"
+          ],
+          "source": 1137243
+        },
+        {
+          "title": "undici vulnerable to downstream response splitting via retry interceptor",
+          "url": "https://github.com/advisories/GHSA-r53p-7pc4-xj5r",
+          "range": "<6.28.1",
+          "severity": "low",
+          "cwe": [
+            "CWE-444"
+          ],
+          "source": 1240039
+        },
+        {
+          "title": "undici vulnerable to TLS certificate validation bypass via dropped tls options in Agent",
+          "url": "https://github.com/advisories/GHSA-2m5v-pch6-74hx",
+          "range": ">=4.0.0 <6.29.1",
+          "severity": "high",
+          "cwe": [
+            "CWE-295"
+          ],
+          "source": 1243476
+        },
+        {
+          "title": "undici vulnerable to Denial of Service via TLS 1.2 certificate-changing renegotiation",
+          "url": "https://github.com/advisories/GHSA-qrxm-fqhp-jwvm",
+          "range": ">=4.2.1 <6.29.1",
+          "severity": "high",
+          "cwe": [
+            "CWE-248",
+            "CWE-617"
+          ],
+          "source": 1243479
+        },
+        {
+          "title": "undici WebSocket client vulnerable to Denial of Service via unbounded automatic PONG buffering",
+          "url": "https://github.com/advisories/GHSA-9fm3-97px-rjf6",
+          "range": ">=5.15.0 <6.29.1",
+          "severity": "moderate",
+          "cwe": [
+            "CWE-400",
+            "CWE-405",
+            "CWE-770"
+          ],
+          "source": 1243482
+        },
+        {
+          "title": "undici WebSocket client vulnerable to denial of service via fragment count bypass",
+          "url": "https://github.com/advisories/GHSA-vxpw-j846-p89q",
+          "range": "<6.27.0",
+          "severity": "high",
+          "cwe": [
+            "CWE-400",
+            "CWE-770"
+          ],
+          "source": 1244534
+        }
+      ]
+    },
+    {
+      "stage": "before",
+      "scope": "backend",
+      "name": "wrangler",
+      "severity": "high",
+      "production": false,
+      "nodes": [
+        {
+          "path": "node_modules/wrangler",
+          "version": "3.114.17"
+        }
+      ],
+      "range": "<=4.24.3",
+      "fix": {
+        "name": "wrangler",
+        "version": "4.171.1",
+        "isSemVerMajor": true
+      },
+      "via": [
+        "esbuild",
+        "miniflare",
+        "sharp"
+      ]
+    },
+    {
+      "stage": "before",
+      "scope": "backend",
+      "name": "ws",
+      "severity": "high",
+      "production": false,
+      "nodes": [
+        {
+          "path": "node_modules/ws",
+          "version": "8.18.0"
+        }
+      ],
+      "range": "8.0.0 - 8.22.2",
+      "fix": {
+        "name": "wrangler",
+        "version": "4.171.1",
+        "isSemVerMajor": true
+      },
+      "via": [
+        {
+          "title": "ws: Uninitialized memory disclosure",
+          "url": "https://github.com/advisories/GHSA-58qx-3vcg-4xpx",
+          "range": ">=8.0.0 <8.20.1",
+          "severity": "moderate",
+          "cwe": [
+            "CWE-908"
+          ],
+          "source": 1119108
+        },
+        {
+          "title": "ws: Memory exhaustion DoS from tiny fragments and data chunks",
+          "url": "https://github.com/advisories/GHSA-96hv-2xvq-fx4p",
+          "range": ">=8.0.0 <8.21.0",
+          "severity": "high",
+          "cwe": [
+            "CWE-400",
+            "CWE-770",
+            "CWE-1050"
+          ],
+          "source": 1123259
+        },
+        {
+          "title": "ws: Memory exhaustion DoS via unbounded automatic pong responses",
+          "url": "https://github.com/advisories/GHSA-37g9-w4hg-h9qr",
+          "range": ">=8.0.0 <8.23.0",
+          "severity": "high",
+          "cwe": [
+            "CWE-400",
+            "CWE-770"
+          ],
+          "source": 1251030
+        }
+      ]
+    },
+    {
+      "stage": "before",
+      "scope": "backend",
+      "name": "zod",
+      "severity": "high",
+      "production": false,
+      "nodes": [
+        {
+          "path": "node_modules/zod",
+          "version": "3.22.3"
+        }
+      ],
+      "range": "<4.6.6",
+      "fix": {
+        "name": "wrangler",
+        "version": "4.171.1",
+        "isSemVerMajor": true
+      },
+      "via": [
+        {
+          "title": "Zod can exhaust memory while validating oversized constrained collections",
+          "url": "https://github.com/advisories/GHSA-mrhx-c7xc-m3w5",
+          "range": "<4.6.6",
+          "severity": "high",
+          "cwe": [
+            "CWE-770"
+          ],
+          "source": 1243066
+        }
+      ]
+    },
+    {
+      "stage": "after",
+      "scope": "backend",
+      "name": "@fastify/busboy",
+      "severity": "high",
+      "production": false,
+      "nodes": [
+        {
+          "path": "node_modules/@fastify/busboy",
+          "version": "2.1.1"
+        }
+      ],
+      "range": "<=3.2.1",
+      "fix": {
+        "name": "wrangler",
+        "version": "4.171.1",
+        "isSemVerMajor": true
+      },
+      "via": [
+        {
+          "title": "@fastify/busboy vulnerable to Denial of Service via prototype-named multipart part header",
+          "url": "https://github.com/advisories/GHSA-x8mw-p69m-v3mx",
+          "range": ">=1.0.0 <3.2.1",
+          "severity": "high",
+          "cwe": [
+            "CWE-754"
+          ],
+          "source": 1240982
+        },
+        {
+          "title": "@fastify/busboy vulnerable to CRLF injection via multipart Content-Disposition filename and name",
+          "url": "https://github.com/advisories/GHSA-gxm5-99cw-xjw9",
+          "range": "<3.2.2",
+          "severity": "moderate",
+          "cwe": [
+            "CWE-93"
+          ],
+          "source": 1241276
+        }
+      ]
+    },
+    {
+      "stage": "after",
+      "scope": "backend",
+      "name": "esbuild",
+      "severity": "moderate",
+      "production": false,
+      "nodes": [
+        {
+          "path": "node_modules/esbuild",
+          "version": "0.17.19"
+        }
+      ],
+      "range": "<=0.24.2",
+      "fix": {
+        "name": "wrangler",
+        "version": "4.171.1",
+        "isSemVerMajor": true
+      },
+      "via": [
+        {
+          "title": "esbuild enables any website to send any requests to the development server and read the response",
+          "url": "https://github.com/advisories/GHSA-67mh-4wv8-2f99",
+          "range": "<=0.24.2",
+          "severity": "moderate",
+          "cwe": [
+            "CWE-346"
+          ],
+          "source": 1102341
+        }
+      ]
+    },
+    {
+      "stage": "after",
+      "scope": "backend",
+      "name": "miniflare",
+      "severity": "high",
+      "production": false,
+      "nodes": [
+        {
+          "path": "node_modules/miniflare",
+          "version": "3.20250718.3"
+        }
+      ],
+      "range": "<=0.0.0-fff677e35 || 0.20230628.0 - 0.20230908.0 || 2.0.0-next.1 - 4.20260518.0",
+      "fix": {
+        "name": "wrangler",
+        "version": "4.171.1",
+        "isSemVerMajor": true
+      },
+      "via": [
+        "undici",
+        "ws",
+        "zod"
+      ]
+    },
+    {
+      "stage": "after",
+      "scope": "backend",
+      "name": "sharp",
+      "severity": "high",
+      "production": false,
+      "nodes": [
+        {
+          "path": "node_modules/sharp",
+          "version": "0.33.5"
+        }
+      ],
+      "range": "<=0.35.5-rc.1",
+      "fix": {
+        "name": "wrangler",
+        "version": "4.171.1",
+        "isSemVerMajor": true
+      },
+      "via": [
+        {
+          "title": "sharp inherited vulnerabilities in libvips: CVE-2026-33327, CVE-2026-33328, CVE-2026-35590, CVE-2026-35591",
+          "url": "https://github.com/advisories/GHSA-f88m-g3jw-g9cj",
+          "range": "<0.35.0",
+          "severity": "high",
+          "cwe": [
+            "CWE-1395"
+          ],
+          "source": 1124066
+        },
+        {
+          "title": "sharp: Vulnerabilities in libheif: GHSA-g89c-p67h-r497 and GHSA-2jg2-4ch7-h545",
+          "url": "https://github.com/advisories/GHSA-rgj7-g3m4-5g8c",
+          "range": "<0.35.4",
+          "severity": "high",
+          "cwe": [
+            "CWE-122"
+          ],
+          "source": 1193725
+        },
+        {
+          "title": "sharp : Vulnerability in librsvg dependency CVE-2026-96889",
+          "url": "https://github.com/advisories/GHSA-wq5f-xc86-pv6w",
+          "range": "<0.35.5",
+          "severity": "high",
+          "cwe": [
+            "CWE-416",
+            "CWE-1395"
+          ],
+          "source": 1241331
+        }
+      ]
+    },
+    {
+      "stage": "after",
+      "scope": "backend",
+      "name": "undici",
+      "severity": "high",
+      "production": false,
+      "nodes": [
+        {
+          "path": "node_modules/undici",
+          "version": "5.29.0"
+        }
+      ],
+      "range": "<=6.29.0",
+      "fix": {
+        "name": "wrangler",
+        "version": "4.171.1",
+        "isSemVerMajor": true
+      },
+      "via": [
+        "@fastify/busboy",
+        {
+          "title": "Undici has an unbounded decompression chain in HTTP responses on Node.js Fetch API via Content-Encoding leads to resource exhaustion",
+          "url": "https://github.com/advisories/GHSA-g9mf-h72j-4rw9",
+          "range": "<6.23.0",
+          "severity": "moderate",
+          "cwe": [
+            "CWE-770"
+          ],
+          "source": 1112496
+        },
+        {
+          "title": "Undici has an HTTP Request/Response Smuggling issue",
+          "url": "https://github.com/advisories/GHSA-2mjp-6q6p-2qxm",
+          "range": "<6.24.0",
+          "severity": "moderate",
+          "cwe": [
+            "CWE-444"
+          ],
+          "source": 1114594
+        },
+        {
+          "title": "Undici has Unbounded Memory Consumption in WebSocket permessage-deflate Decompression",
+          "url": "https://github.com/advisories/GHSA-vrm6-8vpv-qv8q",
+          "range": "<6.24.0",
+          "severity": "high",
+          "cwe": [
+            "CWE-409"
+          ],
+          "source": 1114638
+        },
+        {
+          "title": "Undici has Unhandled Exception in WebSocket Client Due to Invalid server_max_window_bits Validation",
+          "url": "https://github.com/advisories/GHSA-v9p9-hfj2-hcw8",
+          "range": "<6.24.0",
+          "severity": "high",
+          "cwe": [
+            "CWE-248"
+          ],
+          "source": 1114640
+        },
+        {
+          "title": "Undici has CRLF Injection in undici via `upgrade` option",
+          "url": "https://github.com/advisories/GHSA-4992-7rv2-5pvq",
+          "range": "<6.24.0",
+          "severity": "moderate",
+          "cwe": [
+            "CWE-93"
+          ],
+          "source": 1114642
+        },
+        {
+          "title": "undici vulnerable to HTTP header injection via Set-Cookie percent-decoding",
+          "url": "https://github.com/advisories/GHSA-p88m-4jfj-68fv",
+          "range": "<6.27.0",
+          "severity": "moderate",
+          "cwe": [
+            "CWE-93"
+          ],
+          "source": 1121242
+        },
+        {
+          "title": "undici vulnerable to Set-Cookie SameSite attribute downgrade via permissive substring matching",
+          "url": "https://github.com/advisories/GHSA-g8m3-5g58-fq7m",
+          "range": "<6.27.0",
+          "severity": "low",
+          "cwe": [
+            "CWE-183"
+          ],
+          "source": 1121255
+        },
+        {
+          "title": "undici vulnerable to downstream response desynchronization via retry interceptor",
+          "url": "https://github.com/advisories/GHSA-8xcm-r25x-g524",
+          "range": "<6.28.0",
+          "severity": "moderate",
+          "cwe": [
+            "CWE-444"
+          ],
+          "source": 1130716
+        },
+        {
+          "title": "undici vulnerable to CRLF Injection via blob-like body 'type' property",
+          "url": "https://github.com/advisories/GHSA-m8rv-5g2x-5cg5",
+          "range": "<6.28.0",
+          "severity": "moderate",
+          "cwe": [
+            "CWE-93"
+          ],
+          "source": 1130727
+        },
+        {
+          "title": "undici vulnerable to cookie attribute injection via unsanitized domain and unparsed setCookie fields",
+          "url": "https://github.com/advisories/GHSA-v3r7-h72x-cjcm",
+          "range": "<6.28.0",
+          "severity": "moderate",
+          "cwe": [
+            "CWE-74"
+          ],
+          "source": 1130732
+        },
+        {
+          "title": "undici vulnerable to HTTP response queue poisoning via keep-alive socket reuse",
+          "url": "https://github.com/advisories/GHSA-35p6-xmwp-9g52",
+          "range": "<6.27.0",
+          "severity": "low",
+          "cwe": [
+            "CWE-367"
+          ],
+          "source": 1137243
+        },
+        {
+          "title": "undici vulnerable to downstream response splitting via retry interceptor",
+          "url": "https://github.com/advisories/GHSA-r53p-7pc4-xj5r",
+          "range": "<6.28.1",
+          "severity": "low",
+          "cwe": [
+            "CWE-444"
+          ],
+          "source": 1240039
+        },
+        {
+          "title": "undici vulnerable to TLS certificate validation bypass via dropped tls options in Agent",
+          "url": "https://github.com/advisories/GHSA-2m5v-pch6-74hx",
+          "range": ">=4.0.0 <6.29.1",
+          "severity": "high",
+          "cwe": [
+            "CWE-295"
+          ],
+          "source": 1243476
+        },
+        {
+          "title": "undici vulnerable to Denial of Service via TLS 1.2 certificate-changing renegotiation",
+          "url": "https://github.com/advisories/GHSA-qrxm-fqhp-jwvm",
+          "range": ">=4.2.1 <6.29.1",
+          "severity": "high",
+          "cwe": [
+            "CWE-248",
+            "CWE-617"
+          ],
+          "source": 1243479
+        },
+        {
+          "title": "undici WebSocket client vulnerable to Denial of Service via unbounded automatic PONG buffering",
+          "url": "https://github.com/advisories/GHSA-9fm3-97px-rjf6",
+          "range": ">=5.15.0 <6.29.1",
+          "severity": "moderate",
+          "cwe": [
+            "CWE-400",
+            "CWE-405",
+            "CWE-770"
+          ],
+          "source": 1243482
+        },
+        {
+          "title": "undici WebSocket client vulnerable to denial of service via fragment count bypass",
+          "url": "https://github.com/advisories/GHSA-vxpw-j846-p89q",
+          "range": "<6.27.0",
+          "severity": "high",
+          "cwe": [
+            "CWE-400",
+            "CWE-770"
+          ],
+          "source": 1244534
+        }
+      ]
+    },
+    {
+      "stage": "after",
+      "scope": "backend",
+      "name": "wrangler",
+      "severity": "high",
+      "production": false,
+      "nodes": [
+        {
+          "path": "node_modules/wrangler",
+          "version": "3.114.17"
+        }
+      ],
+      "range": "<=4.24.3",
+      "fix": {
+        "name": "wrangler",
+        "version": "4.171.1",
+        "isSemVerMajor": true
+      },
+      "via": [
+        "esbuild",
+        "miniflare",
+        "sharp"
+      ]
+    },
+    {
+      "stage": "after",
+      "scope": "backend",
+      "name": "ws",
+      "severity": "high",
+      "production": false,
+      "nodes": [
+        {
+          "path": "node_modules/ws",
+          "version": "8.18.0"
+        }
+      ],
+      "range": "8.0.0 - 8.22.2",
+      "fix": {
+        "name": "wrangler",
+        "version": "4.171.1",
+        "isSemVerMajor": true
+      },
+      "via": [
+        {
+          "title": "ws: Uninitialized memory disclosure",
+          "url": "https://github.com/advisories/GHSA-58qx-3vcg-4xpx",
+          "range": ">=8.0.0 <8.20.1",
+          "severity": "moderate",
+          "cwe": [
+            "CWE-908"
+          ],
+          "source": 1119108
+        },
+        {
+          "title": "ws: Memory exhaustion DoS from tiny fragments and data chunks",
+          "url": "https://github.com/advisories/GHSA-96hv-2xvq-fx4p",
+          "range": ">=8.0.0 <8.21.0",
+          "severity": "high",
+          "cwe": [
+            "CWE-400",
+            "CWE-770",
+            "CWE-1050"
+          ],
+          "source": 1123259
+        },
+        {
+          "title": "ws: Memory exhaustion DoS via unbounded automatic pong responses",
+          "url": "https://github.com/advisories/GHSA-37g9-w4hg-h9qr",
+          "range": ">=8.0.0 <8.23.0",
+          "severity": "high",
+          "cwe": [
+            "CWE-400",
+            "CWE-770"
+          ],
+          "source": 1251030
+        }
+      ]
+    },
+    {
+      "stage": "after",
+      "scope": "backend",
+      "name": "zod",
+      "severity": "high",
+      "production": false,
+      "nodes": [
+        {
+          "path": "node_modules/zod",
+          "version": "3.22.3"
+        }
+      ],
+      "range": "<4.6.6",
+      "fix": {
+        "name": "wrangler",
+        "version": "4.171.1",
+        "isSemVerMajor": true
+      },
+      "via": [
+        {
+          "title": "Zod can exhaust memory while validating oversized constrained collections",
+          "url": "https://github.com/advisories/GHSA-mrhx-c7xc-m3w5",
+          "range": "<4.6.6",
+          "severity": "high",
+          "cwe": [
+            "CWE-770"
+          ],
+          "source": 1243066
+        }
+      ]
+    },
+    {
+      "stage": "before",
+      "scope": "frontend",
+      "name": "baseline-browser-mapping",
+      "severity": "moderate",
+      "production": true,
+      "nodes": [
+        {
+          "path": "node_modules/baseline-browser-mapping",
+          "version": "2.10.43"
+        }
+      ],
+      "range": ">=2.0.0 <2.11.0",
+      "fix": true,
+      "via": [
+        {
+          "title": "baseline-browser-mapping process termination on invalid input causes denial of service",
+          "url": "https://github.com/advisories/GHSA-w5vr-8v7q-w6rv",
+          "range": ">=2.0.0 <2.11.0",
+          "severity": "moderate",
+          "cwe": [
+            "CWE-705"
+          ],
+          "source": 1193686
+        }
+      ]
+    },
+    {
+      "stage": "before",
+      "scope": "frontend",
+      "name": "brace-expansion",
+      "severity": "high",
+      "production": true,
+      "nodes": [
+        {
+          "path": "node_modules/brace-expansion",
+          "version": "5.0.7"
+        },
+        {
+          "path": "node_modules/filelist/node_modules/brace-expansion",
+          "version": "2.1.2"
+        }
+      ],
+      "range": "2.0.0 - 2.1.6 || 4.0.0 - 5.0.11",
+      "fix": true,
+      "via": [
+        {
+          "title": "brace-expansion: DoS via unbounded expansion length causing an out-of-memory process crash",
+          "url": "https://github.com/advisories/GHSA-mh99-v99m-4gvg",
+          "range": ">=2.0.0 <2.1.3",
+          "severity": "high",
+          "cwe": [
+            "CWE-400",
+            "CWE-770"
+          ],
+          "source": 1130589
+        },
+        {
+          "title": "brace-expansion: DoS via unbounded expansion length causing an out-of-memory process crash",
+          "url": "https://github.com/advisories/GHSA-mh99-v99m-4gvg",
+          "range": ">=4.0.0 <5.0.8",
+          "severity": "high",
+          "cwe": [
+            "CWE-400",
+            "CWE-770"
+          ],
+          "source": 1130591
+        },
+        {
+          "title": "brace-expansion: DoS via unbounded intermediate arrays, bypassing the CVE-2026-14257 mitigation",
+          "url": "https://github.com/advisories/GHSA-rgw5-rvv9-x895",
+          "range": ">=4.0.0 <5.0.9",
+          "severity": "high",
+          "cwe": [
+            "CWE-400",
+            "CWE-770"
+          ],
+          "source": 1130734
+        },
+        {
+          "title": "brace-expansion: DoS via unbounded intermediate arrays, bypassing the CVE-2026-14257 mitigation",
+          "url": "https://github.com/advisories/GHSA-rgw5-rvv9-x895",
+          "range": ">=2.0.0 <2.1.4",
+          "severity": "high",
+          "cwe": [
+            "CWE-400",
+            "CWE-770"
+          ],
+          "source": 1130736
+        },
+        {
+          "title": "brace-expansion: Quadratic-time expansion of the `{a},b}` rewrite causes CPU denial of service",
+          "url": "https://github.com/advisories/GHSA-q2hr-2g5m-vwhr",
+          "range": ">=2.0.0 <2.1.7",
+          "severity": "moderate",
+          "cwe": [
+            "CWE-400",
+            "CWE-407"
+          ],
+          "source": 1240101
+        },
+        {
+          "title": "brace-expansion: Quadratic-time expansion of the `{a},b}` rewrite causes CPU denial of service",
+          "url": "https://github.com/advisories/GHSA-q2hr-2g5m-vwhr",
+          "range": ">=4.0.0 <5.0.12",
+          "severity": "moderate",
+          "cwe": [
+            "CWE-400",
+            "CWE-407"
+          ],
+          "source": 1240103
+        },
+        {
+          "title": "brace-expansion: DoS via uncontrolled recursion on nested brace groups causing stack exhaustion",
+          "url": "https://github.com/advisories/GHSA-qhr7-859c-m2p7",
+          "range": ">=2.0.0 <2.1.6",
+          "severity": "high",
+          "cwe": [
+            "CWE-400",
+            "CWE-674"
+          ],
+          "source": 1240105
+        },
+        {
+          "title": "brace-expansion: DoS via uncontrolled recursion on nested brace groups causing stack exhaustion",
+          "url": "https://github.com/advisories/GHSA-qhr7-859c-m2p7",
+          "range": ">=4.0.0 <5.0.11",
+          "severity": "high",
+          "cwe": [
+            "CWE-400",
+            "CWE-674"
+          ],
+          "source": 1240107
+        },
+        {
+          "title": "brace-expansion: DoS via uncontrolled recursion in parseCommaParts causing stack exhaustion",
+          "url": "https://github.com/advisories/GHSA-6j4f-fj2g-mc7p",
+          "range": ">=2.0.0 <2.1.5",
+          "severity": "high",
+          "cwe": [
+            "CWE-400",
+            "CWE-674"
+          ],
+          "source": 1240109
+        },
+        {
+          "title": "brace-expansion: DoS via uncontrolled recursion in parseCommaParts causing stack exhaustion",
+          "url": "https://github.com/advisories/GHSA-6j4f-fj2g-mc7p",
+          "range": ">=4.0.0 <5.0.10",
+          "severity": "high",
+          "cwe": [
+            "CWE-400",
+            "CWE-674"
+          ],
+          "source": 1240111
+        }
+      ]
+    },
+    {
+      "stage": "before",
+      "scope": "frontend",
+      "name": "browserslist",
+      "severity": "high",
+      "production": true,
+      "nodes": [
+        {
+          "path": "node_modules/browserslist",
+          "version": "4.28.6"
+        }
+      ],
+      "range": "<=4.28.6",
+      "fix": true,
+      "via": [
+        {
+          "title": "Browserslist: Unbounded memory growth (no cache eviction) via distinct query results, leading to eventual OOM",
+          "url": "https://github.com/advisories/GHSA-c83g-rgw3-j3cx",
+          "range": "<=4.28.6",
+          "severity": "high",
+          "cwe": [
+            "CWE-770"
+          ],
+          "source": 1153171
+        },
+        {
+          "title": "Browserslist: Uncaught crash / prototype write via untrusted browserslist-stats.json custom stats (normalizeStats)",
+          "url": "https://github.com/advisories/GHSA-73wf-gq98-2v4g",
+          "range": "<=4.28.6",
+          "severity": "high",
+          "cwe": [
+            "CWE-248",
+            "CWE-1321"
+          ],
+          "source": 1153172
+        }
+      ]
+    },
+    {
+      "stage": "before",
+      "scope": "frontend",
+      "name": "cross-spawn",
+      "severity": "critical",
+      "production": true,
+      "nodes": [
+        {
+          "path": "node_modules/cross-spawn",
+          "version": "7.0.6"
+        }
+      ],
+      "range": "7.0.0 - 7.1.0",
+      "fix": true,
+      "via": [
+        {
+          "title": "cross-spawn: Command injection on Windows when spawning batch files",
+          "url": "https://github.com/advisories/GHSA-ghv9-86vm-4v8m",
+          "range": ">=7.0.0 <7.1.0",
+          "severity": "critical",
+          "cwe": [
+            "CWE-78"
+          ],
+          "source": 1250823
+        },
+        {
+          "title": "cross-spawn: Argument injection on Windows via backslashes before a double quote",
+          "url": "https://github.com/advisories/GHSA-m6qr-m48x-3xhh",
+          "range": ">=7.0.4 <7.1.0",
+          "severity": "high",
+          "cwe": [
+            "CWE-88"
+          ],
+          "source": 1251546
+        },
+        {
+          "title": "cross-spawn: Command injection on Windows when the command is not a plain program name or path",
+          "url": "https://github.com/advisories/GHSA-w3gc-668g-rf8f",
+          "range": ">=7.0.0 <7.1.1",
+          "severity": "high",
+          "cwe": [
+            "CWE-78"
+          ],
+          "source": 1251581
+        }
+      ]
+    },
+    {
+      "stage": "before",
+      "scope": "frontend",
+      "name": "fast-uri",
+      "severity": "high",
+      "production": true,
+      "nodes": [
+        {
+          "path": "node_modules/fast-uri",
+          "version": "3.1.3"
+        }
+      ],
+      "range": "3.0.0 - 3.1.8",
+      "fix": true,
+      "via": [
+        {
+          "title": "fast-uri vulnerable to host confusion via literal backslash authority delimiter",
+          "url": "https://github.com/advisories/GHSA-v2hh-gcrm-f6hx",
+          "range": ">=3.0.0 <=3.1.3",
+          "severity": "high",
+          "cwe": [
+            "CWE-436"
+          ],
+          "source": 1124064
+        },
+        {
+          "title": "fast-uri vulnerable to host confusion via backslash authority introducer",
+          "url": "https://github.com/advisories/GHSA-7p8r-x3mc-p8w7",
+          "range": ">=3.0.0 <3.1.5",
+          "severity": "high",
+          "cwe": [
+            "CWE-436"
+          ],
+          "source": 1130720
+        },
+        {
+          "title": "fast-uri vulnerable to host confusion via skipped IDN canonicalization on scheme-relative references",
+          "url": "https://github.com/advisories/GHSA-5jgf-p345-68v8",
+          "range": ">=3.1.3 <3.1.6",
+          "severity": "high",
+          "cwe": [
+            "CWE-436"
+          ],
+          "source": 1158521
+        },
+        {
+          "title": "fast-uri vulnerable to server-side request forgery via malformed IPv6 normalization",
+          "url": "https://github.com/advisories/GHSA-f65p-4m7j-42xc",
+          "range": ">=3.0.0 <3.1.6",
+          "severity": "high",
+          "cwe": [
+            "CWE-20",
+            "CWE-918"
+          ],
+          "source": 1158524
+        },
+        {
+          "title": "fast-uri vulnerable to server-side request forgery via repeated hostname percent-decoding",
+          "url": "https://github.com/advisories/GHSA-fph4-wmhf-6fwf",
+          "range": ">=3.1.2 <3.1.6",
+          "severity": "high",
+          "cwe": [
+            "CWE-174",
+            "CWE-918"
+          ],
+          "source": 1158527
+        },
+        {
+          "title": "fast-uri vulnerable to host confusion via percent-encoded scheme normalization",
+          "url": "https://github.com/advisories/GHSA-jqff-g426-hqxp",
+          "range": ">=3.0.0 <3.1.6",
+          "severity": "high",
+          "cwe": [
+            "CWE-177"
+          ],
+          "source": 1158530
+        },
+        {
+          "title": "fast-uri vulnerable to authority injection via an unvalidated port in serialize",
+          "url": "https://github.com/advisories/GHSA-qw65-cvwx-89v3",
+          "range": ">=3.0.0 <3.1.7",
+          "severity": "high",
+          "cwe": [
+            "CWE-116"
+          ],
+          "source": 1239943
+        },
+        {
+          "title": "fast-uri vulnerable to inconsistent host case normalization via percent-encoded octets",
+          "url": "https://github.com/advisories/GHSA-hrr3-gc8f-f4qj",
+          "range": ">=3.0.0 <3.1.8",
+          "severity": "moderate",
+          "cwe": [
+            "CWE-178"
+          ],
+          "source": 1240091
+        },
+        {
+          "title": "fast-uri vulnerable to URI scheme spoofing via percent-encoded scheme decoding",
+          "url": "https://github.com/advisories/GHSA-w74x-v6f9-j3xg",
+          "range": ">=3.0.0 <3.1.9",
+          "severity": "moderate",
+          "cwe": [
+            "CWE-172",
+            "CWE-180"
+          ],
+          "source": 1243098
+        },
+        {
+          "title": "fast-uri vulnerable to improper path equivalence in relative reference normalization",
+          "url": "https://github.com/advisories/GHSA-xhq7-xmqj-769h",
+          "range": ">=3.0.0 <3.1.9",
+          "severity": "low",
+          "cwe": [
+            "CWE-41"
+          ],
+          "source": 1243101
+        },
+        {
+          "title": "fast-uri vulnerable to host confusion via unchecked WHATWG host canonicalization",
+          "url": "https://github.com/advisories/GHSA-wjr9-j795-jxcr",
+          "range": ">=3.1.3 <3.1.9",
+          "severity": "moderate",
+          "cwe": [
+            "CWE-20",
+            "CWE-436"
+          ],
+          "source": 1243104
+        },
+        {
+          "title": "fast-uri vulnerable to scheme injection via an unescaped first-segment colon in suffix references",
+          "url": "https://github.com/advisories/GHSA-333x-w4r6-6crp",
+          "range": ">=3.0.0 <3.1.9",
+          "severity": "low",
+          "cwe": [
+            "CWE-41",
+            "CWE-116"
+          ],
+          "source": 1243107
+        }
+      ]
+    },
+    {
+      "stage": "before",
+      "scope": "frontend",
+      "name": "glob",
+      "severity": "moderate",
+      "production": true,
+      "nodes": [
+        {
+          "path": "node_modules/glob",
+          "version": "11.1.0"
+        }
+      ],
+      "range": "<=14.0.5",
+      "fix": {
+        "name": "vite-plugin-pwa",
+        "version": "1.1.0",
+        "isSemVerMajor": true
+      },
+      "via": [
+        {
+          "title": "Glob: AbortSignal cancellation bypass allows post-timeout filesystem traversal",
+          "url": "https://github.com/advisories/GHSA-3g3m-2fjr-6pw4",
+          "range": ">=9.0.0 <13.0.7",
+          "severity": "moderate",
+          "cwe": [
+            "CWE-400"
+          ],
+          "source": 1250742
+        },
+        {
+          "title": "Glob: Absolute `ignore` pattern silently bypassed when `root`/`cwd` path contains braces",
+          "url": "https://github.com/advisories/GHSA-c6wh-w8c3-cv3g",
+          "range": "<=14.0.5",
+          "severity": "moderate",
+          "cwe": [
+            "CWE-20",
+            "CWE-693"
+          ],
+          "source": 1251594
+        },
+        "minimatch"
+      ]
+    },
+    {
+      "stage": "before",
+      "scope": "frontend",
+      "name": "minimatch",
+      "severity": "moderate",
+      "production": true,
+      "nodes": [
+        {
+          "path": "node_modules/minimatch",
+          "version": "10.2.5"
+        }
+      ],
+      "range": "7.0.0 - 11.0.7",
+      "fix": {
+        "name": "vite-plugin-pwa",
+        "version": "1.1.0",
+        "isSemVerMajor": true
+      },
+      "via": [
+        {
+          "title": "minimatch has potential denial of service via globparts amplification",
+          "url": "https://github.com/advisories/GHSA-g3hv-75wg-m249",
+          "range": ">=7.0.0 <11.0.1",
+          "severity": "moderate",
+          "cwe": [
+            "CWE-405"
+          ],
+          "source": 1244623
+        },
+        {
+          "title": "minimatch: minimatch.escape() output matches more or less than the literal input",
+          "url": "https://github.com/advisories/GHSA-c859-jr93-m5j4",
+          "range": ">=7.4.0 <=11.0.7",
+          "severity": "moderate",
+          "cwe": [
+            "CWE-116"
+          ],
+          "source": 1251034
+        }
+      ]
+    },
+    {
+      "stage": "before",
+      "scope": "frontend",
+      "name": "nanoid",
+      "severity": "high",
+      "production": true,
+      "nodes": [
+        {
+          "path": "node_modules/nanoid",
+          "version": "3.3.16"
+        }
+      ],
+      "range": "<3.3.18",
+      "fix": true,
+      "via": [
+        {
+          "title": "nanoid: custom generators can loop indefinitely when size is zero",
+          "url": "https://github.com/advisories/GHSA-2v37-7h3g-55p8",
+          "range": "<3.3.18",
+          "severity": "high",
+          "cwe": [
+            "CWE-835"
+          ],
+          "source": 1139427
+        }
+      ]
+    },
+    {
+      "stage": "before",
+      "scope": "frontend",
+      "name": "postcss",
+      "severity": "moderate",
+      "production": true,
+      "nodes": [
+        {
+          "path": "node_modules/postcss",
+          "version": "8.5.19"
+        }
+      ],
+      "range": "<=8.5.22",
+      "fix": true,
+      "via": [
+        {
+          "title": "PostCSS: incomplete fix of GHSA-6g55-p6wh-862q — attacker-controlled sourceMappingURL reads arbitrary .map files when `from` is unset",
+          "url": "https://github.com/advisories/GHSA-fxqj-rqcc-2cmp",
+          "range": "<=8.5.22",
+          "severity": "moderate",
+          "cwe": [
+            "CWE-22",
+            "CWE-200"
+          ],
+          "source": 1130709
+        }
+      ]
+    },
+    {
+      "stage": "before",
+      "scope": "frontend",
+      "name": "serialize-javascript",
+      "severity": "low",
+      "production": true,
+      "nodes": [
+        {
+          "path": "node_modules/serialize-javascript",
+          "version": "7.0.7"
+        }
+      ],
+      "range": "<7.1.3",
+      "fix": true,
+      "via": [
+        {
+          "title": "Serialize JavaScript: Cross-site scripting (XSS) via unescaped </script at the end of a serialized function body",
+          "url": "https://github.com/advisories/GHSA-m5mm-p8h7-m29v",
+          "range": "<7.1.3",
+          "severity": "low",
+          "cwe": [
+            "CWE-79"
+          ],
+          "source": 1243082
+        }
+      ]
+    },
+    {
+      "stage": "before",
+      "scope": "frontend",
+      "name": "source-map-js",
+      "severity": "high",
+      "production": true,
+      "nodes": [
+        {
+          "path": "node_modules/source-map-js",
+          "version": "1.2.1"
+        }
+      ],
+      "range": "1.0.0 - 1.2.1",
+      "fix": true,
+      "via": [
+        {
+          "title": "source-map-js allows event-loop denial of service through indexed source-map section offsets",
+          "url": "https://github.com/advisories/GHSA-68fv-2mgg-jv7q",
+          "range": ">=1.0.0 <1.2.2",
+          "severity": "high",
+          "cwe": [
+            "CWE-1284"
+          ],
+          "source": 1241209
+        }
+      ]
+    },
+    {
+      "stage": "before",
+      "scope": "frontend",
+      "name": "terser",
+      "severity": "moderate",
+      "production": true,
+      "nodes": [
+        {
+          "path": "node_modules/terser",
+          "version": "5.49.0"
+        }
+      ],
+      "range": "5.0.0 - 5.51.2",
+      "fix": true,
+      "via": [
+        {
+          "title": "Terser: Input sourcemap sourcesContent leaks, revealing input source code",
+          "url": "https://github.com/advisories/GHSA-6jpm-p5cq-9q44",
+          "range": ">=5.0.0 <5.51.3",
+          "severity": "moderate",
+          "cwe": [
+            "CWE-540"
+          ],
+          "source": 1251040
+        }
+      ]
+    },
+    {
+      "stage": "before",
+      "scope": "frontend",
+      "name": "vite",
+      "severity": "high",
+      "production": true,
+      "nodes": [
+        {
+          "path": "node_modules/vite",
+          "version": "8.1.5"
+        }
+      ],
+      "range": "8.0.0 - 8.1.5",
+      "fix": true,
+      "via": [
+        {
+          "title": "launch-editor: escapeCmdArgs() omits % escaping on Windows",
+          "url": "https://github.com/advisories/GHSA-698v-4r3x-3vcv",
+          "range": ">=8.0.0 <=8.1.5",
+          "severity": "moderate",
+          "cwe": [
+            "CWE-78"
+          ],
+          "source": 1242624
+        },
+        {
+          "title": "launch-editor: Editor CLI flag misinterpretation causing arbitrary command execution for some editors",
+          "url": "https://github.com/advisories/GHSA-r825-w8mm-5pxw",
+          "range": ">=8.0.0 <=8.1.5",
+          "severity": "moderate",
+          "cwe": [
+            "CWE-88"
+          ],
+          "source": 1242653
+        },
+        {
+          "title": "launch-editor: `fs.existsSync()` existence check can be bypassed on Windows",
+          "url": "https://github.com/advisories/GHSA-587h-7wmj-h5pm",
+          "range": ">=8.0.0 <=8.1.5",
+          "severity": "high",
+          "cwe": [
+            "CWE-77"
+          ],
+          "source": 1242660
+        },
+        {
+          "title": "Vite: Cross origin script execution through Vite custom middleware",
+          "url": "https://github.com/advisories/GHSA-9jrq-w75r-8gcw",
+          "range": ">=8.0.0 <=8.1.5",
+          "severity": "low",
+          "cwe": [
+            "CWE-80"
+          ],
+          "source": 1242726
+        },
+        {
+          "title": "Vite: Files outside `server.fs.allow` could be served when project paths match system paths on non-Windows machine",
+          "url": "https://github.com/advisories/GHSA-rq7h-c2jc-7f22",
+          "range": ">=8.0.0 <=8.1.5",
+          "severity": "moderate",
+          "cwe": [
+            "CWE-22",
+            "CWE-284"
+          ],
+          "source": 1242732
+        }
+      ]
+    },
+    {
+      "stage": "before",
+      "scope": "frontend",
+      "name": "vite-plugin-pwa",
+      "severity": "moderate",
+      "production": true,
+      "nodes": [
+        {
+          "path": "node_modules/vite-plugin-pwa",
+          "version": "1.3.0"
+        }
+      ],
+      "range": ">=1.2.0",
+      "fix": {
+        "name": "vite-plugin-pwa",
+        "version": "1.1.0",
+        "isSemVerMajor": true
+      },
+      "via": [
+        "workbox-build"
+      ]
+    },
+    {
+      "stage": "before",
+      "scope": "frontend",
+      "name": "workbox-build",
+      "severity": "moderate",
+      "production": true,
+      "nodes": [
+        {
+          "path": "node_modules/workbox-build",
+          "version": "7.4.1"
+        }
+      ],
+      "range": ">=7.4.0",
+      "fix": {
+        "name": "vite-plugin-pwa",
+        "version": "1.1.0",
+        "isSemVerMajor": true
+      },
+      "via": [
+        "glob"
+      ]
+    },
+    {
+      "stage": "after",
+      "scope": "frontend",
+      "name": "glob",
+      "severity": "moderate",
+      "production": true,
+      "nodes": [
+        {
+          "path": "node_modules/glob",
+          "version": "11.1.0"
+        }
+      ],
+      "range": "<=14.0.5",
+      "fix": {
+        "name": "vite-plugin-pwa",
+        "version": "1.1.0",
+        "isSemVerMajor": true
+      },
+      "via": [
+        {
+          "title": "Glob: AbortSignal cancellation bypass allows post-timeout filesystem traversal",
+          "url": "https://github.com/advisories/GHSA-3g3m-2fjr-6pw4",
+          "range": ">=9.0.0 <13.0.7",
+          "severity": "moderate",
+          "cwe": [
+            "CWE-400"
+          ],
+          "source": 1250742
+        },
+        {
+          "title": "Glob: Absolute `ignore` pattern silently bypassed when `root`/`cwd` path contains braces",
+          "url": "https://github.com/advisories/GHSA-c6wh-w8c3-cv3g",
+          "range": "<=14.0.5",
+          "severity": "moderate",
+          "cwe": [
+            "CWE-20",
+            "CWE-693"
+          ],
+          "source": 1251594
+        },
+        "minimatch"
+      ]
+    },
+    {
+      "stage": "after",
+      "scope": "frontend",
+      "name": "minimatch",
+      "severity": "moderate",
+      "production": true,
+      "nodes": [
+        {
+          "path": "node_modules/minimatch",
+          "version": "10.2.6"
+        }
+      ],
+      "range": "7.0.0 - 11.0.7",
+      "fix": {
+        "name": "vite-plugin-pwa",
+        "version": "1.1.0",
+        "isSemVerMajor": true
+      },
+      "via": [
+        {
+          "title": "minimatch has potential denial of service via globparts amplification",
+          "url": "https://github.com/advisories/GHSA-g3hv-75wg-m249",
+          "range": ">=7.0.0 <11.0.1",
+          "severity": "moderate",
+          "cwe": [
+            "CWE-405"
+          ],
+          "source": 1244623
+        },
+        {
+          "title": "minimatch: minimatch.escape() output matches more or less than the literal input",
+          "url": "https://github.com/advisories/GHSA-c859-jr93-m5j4",
+          "range": ">=7.4.0 <=11.0.7",
+          "severity": "moderate",
+          "cwe": [
+            "CWE-116"
+          ],
+          "source": 1251034
+        }
+      ]
+    },
+    {
+      "stage": "after",
+      "scope": "frontend",
+      "name": "vite-plugin-pwa",
+      "severity": "moderate",
+      "production": true,
+      "nodes": [
+        {
+          "path": "node_modules/vite-plugin-pwa",
+          "version": "1.3.0"
+        }
+      ],
+      "range": ">=1.2.0",
+      "fix": {
+        "name": "vite-plugin-pwa",
+        "version": "1.1.0",
+        "isSemVerMajor": true
+      },
+      "via": [
+        "workbox-build"
+      ]
+    },
+    {
+      "stage": "after",
+      "scope": "frontend",
+      "name": "workbox-build",
+      "severity": "moderate",
+      "production": true,
+      "nodes": [
+        {
+          "path": "node_modules/workbox-build",
+          "version": "7.4.1"
+        }
+      ],
+      "range": ">=7.4.0",
+      "fix": {
+        "name": "vite-plugin-pwa",
+        "version": "1.1.0",
+        "isSemVerMajor": true
+      },
+      "via": [
+        "glob"
+      ]
+    }
+  ],
+  "cve_alias_source": "https://github.com/enkhbat194/best-code-ide/actions/runs/48099600769",
+  "cve_aliases": [
+    {
+      "id": "GHSA-2m5v-pch6-74hx",
+      "cves": [
+        "CVE-2026-109383"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "GHSA-2mjp-6q6p-2qxm",
+      "cves": [
+        "CVE-2026-1525"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "GHSA-2v37-7h3g-55p8",
+      "cves": [
+        "CVE-2026-67213"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "GHSA-333x-w4r6-6crp",
+      "cves": [
+        "CVE-2026-110725"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "GHSA-35p6-xmwp-9g52",
+      "cves": [
+        "CVE-2026-6733"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "GHSA-37g9-w4hg-h9qr",
+      "cves": [
+        "CVE-2026-140009"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "GHSA-3g3m-2fjr-6pw4",
+      "cves": [
+        "CVE-2026-118773"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "GHSA-4992-7rv2-5pvq",
+      "cves": [
+        "CVE-2026-1527"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "GHSA-587h-7wmj-h5pm",
+      "cves": [
+        "CVE-2026-112942"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "GHSA-58qx-3vcg-4xpx",
+      "cves": [
+        "CVE-2026-45736"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "GHSA-5jgf-p345-68v8",
+      "cves": [
+        "CVE-2026-75931"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "GHSA-67mh-4wv8-2f99",
+      "cves": [],
+      "status": "verified"
+    },
+    {
+      "id": "GHSA-68fv-2mgg-jv7q",
+      "cves": [
+        "CVE-2026-93749"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "GHSA-698v-4r3x-3vcv",
+      "cves": [
+        "CVE-2026-112943"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "GHSA-6j4f-fj2g-mc7p",
+      "cves": [
+        "CVE-2026-102276"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "GHSA-6jpm-p5cq-9q44",
+      "cves": [
+        "CVE-2026-140012"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "GHSA-73wf-gq98-2v4g",
+      "cves": [
+        "CVE-2026-73088"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "GHSA-7p8r-x3mc-p8w7",
+      "cves": [
+        "CVE-2026-18446"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "GHSA-8xcm-r25x-g524",
+      "cves": [
+        "CVE-2026-16728"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "GHSA-96hv-2xvq-fx4p",
+      "cves": [
+        "CVE-2026-48779"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "GHSA-9fm3-97px-rjf6",
+      "cves": [
+        "CVE-2026-109932"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "GHSA-9jrq-w75r-8gcw",
+      "cves": [
+        "CVE-2026-112945"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "GHSA-c6wh-w8c3-cv3g",
+      "cves": [
+        "CVE-2026-144291"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "GHSA-c83g-rgw3-j3cx",
+      "cves": [
+        "CVE-2026-73089"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "GHSA-c859-jr93-m5j4",
+      "cves": [
+        "CVE-2026-140006"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "GHSA-f65p-4m7j-42xc",
+      "cves": [
+        "CVE-2026-75975"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "GHSA-f88m-g3jw-g9cj",
+      "cves": [
+        "CVE-2026-114113"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "GHSA-fph4-wmhf-6fwf",
+      "cves": [
+        "CVE-2026-75899"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "GHSA-fxqj-rqcc-2cmp",
+      "cves": [
+        "CVE-2026-69153"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "GHSA-g3hv-75wg-m249",
+      "cves": [
+        "CVE-2026-118764"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "GHSA-g8m3-5g58-fq7m",
+      "cves": [
+        "CVE-2026-11525"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "GHSA-g9mf-h72j-4rw9",
+      "cves": [
+        "CVE-2026-22036"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "GHSA-ghv9-86vm-4v8m",
+      "cves": [
+        "CVE-2026-137199"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "GHSA-gxm5-99cw-xjw9",
+      "cves": [
+        "CVE-2026-74866"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "GHSA-hrr3-gc8f-f4qj",
+      "cves": [
+        "CVE-2026-86472"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "GHSA-jqff-g426-hqxp",
+      "cves": [
+        "CVE-2026-76172"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "GHSA-m5mm-p8h7-m29v",
+      "cves": [
+        "CVE-2026-115754",
+        "CVE-2026-115897"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "GHSA-m6qr-m48x-3xhh",
+      "cves": [
+        "CVE-2026-137198"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "GHSA-m8rv-5g2x-5cg5",
+      "cves": [
+        "CVE-2026-15157"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "GHSA-mh99-v99m-4gvg",
+      "cves": [
+        "CVE-2026-14257"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "GHSA-mrhx-c7xc-m3w5",
+      "cves": [
+        "CVE-2023-54404"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "GHSA-p88m-4jfj-68fv",
+      "cves": [
+        "CVE-2026-9679"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "GHSA-q2hr-2g5m-vwhr",
+      "cves": [
+        "CVE-2026-102277"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "GHSA-qhr7-859c-m2p7",
+      "cves": [
+        "CVE-2026-102278"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "GHSA-qrxm-fqhp-jwvm",
+      "cves": [
+        "CVE-2026-87018"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "GHSA-qw65-cvwx-89v3",
+      "cves": [
+        "CVE-2026-84292"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "GHSA-r53p-7pc4-xj5r",
+      "cves": [
+        "CVE-2026-18540"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "GHSA-r825-w8mm-5pxw",
+      "cves": [
+        "CVE-2026-112944"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "GHSA-rgj7-g3m4-5g8c",
+      "cves": [
+        "CVE-2026-114112"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "GHSA-rgw5-rvv9-x895",
+      "cves": [
+        "CVE-2026-69152"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "GHSA-rq7h-c2jc-7f22",
+      "cves": [
+        "CVE-2026-112946"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "GHSA-v2hh-gcrm-f6hx",
+      "cves": [
+        "CVE-2026-16221"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "GHSA-v3r7-h72x-cjcm",
+      "cves": [
+        "CVE-2026-16729"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "GHSA-v9p9-hfj2-hcw8",
+      "cves": [
+        "CVE-2026-2229"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "GHSA-vrm6-8vpv-qv8q",
+      "cves": [
+        "CVE-2026-1526"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "GHSA-vxpw-j846-p89q",
+      "cves": [
+        "CVE-2026-12151"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "GHSA-w3gc-668g-rf8f",
+      "cves": [
+        "CVE-2026-137197"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "GHSA-w5vr-8v7q-w6rv",
+      "cves": [
+        "CVE-2026-45819"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "GHSA-w74x-v6f9-j3xg",
+      "cves": [
+        "CVE-2026-110306"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "GHSA-wjr9-j795-jxcr",
+      "cves": [
+        "CVE-2026-110180"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "GHSA-wq5f-xc86-pv6w",
+      "cves": [
+        "CVE-2026-114111"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "GHSA-x8mw-p69m-v3mx",
+      "cves": [
+        "CVE-2026-19481"
+      ],
+      "status": "verified"
+    },
+    {
+      "id": "GHSA-xhq7-xmqj-769h",
+      "cves": [
+        "CVE-2026-110095"
+      ],
+      "status": "verified"
+    }
+  ],
+  "wrangler_candidate": {
+    "source_commit": "9961cafd885f8db97d3c1878d4dd35bbf300f1f6",
+    "source_run": "https://github.com/enkhbat194/best-code-ide/actions/runs/48099600769",
+    "totals": [
+      {
+        "stage": "before",
+        "scope": "backend",
+        "full": {
+          "info": 0,
+          "low": 0,
+          "moderate": 1,
+          "high": 7,
+          "critical": 0,
+          "total": 8
+        },
+        "production": {
+          "info": 0,
+          "low": 0,
+          "moderate": 0,
+          "high": 0,
+          "critical": 0,
+          "total": 0
+        }
+      },
+      {
+        "stage": "after",
+        "scope": "backend",
+        "full": {
+          "info": 0,
+          "low": 0,
+          "moderate": 0,
+          "high": 0,
+          "critical": 0,
+          "total": 0
+        },
+        "production": {
+          "info": 0,
+          "low": 0,
+          "moderate": 0,
+          "high": 0,
+          "critical": 0,
+          "total": 0
+        }
+      },
+      {
+        "stage": "before",
+        "scope": "frontend",
+        "full": {
+          "info": 0,
+          "low": 0,
+          "moderate": 4,
+          "high": 0,
+          "critical": 0,
+          "total": 4
+        },
+        "production": {
+          "info": 0,
+          "low": 0,
+          "moderate": 4,
+          "high": 0,
+          "critical": 0,
+          "total": 4
+        }
+      },
+      {
+        "stage": "after",
+        "scope": "frontend",
+        "full": {
+          "info": 0,
+          "low": 0,
+          "moderate": 4,
+          "high": 0,
+          "critical": 0,
+          "total": 4
+        },
+        "production": {
+          "info": 0,
+          "low": 0,
+          "moderate": 4,
+          "high": 0,
+          "critical": 0,
+          "total": 4
+        }
+      }
+    ],
+    "manifest": {
+      "@cloudflare/workers-types": "5.20261207.1",
+      "tsx": "^4.23.1",
+      "typescript": "~5.7.2",
+      "wrangler": "4.171.1"
+    },
+    "backend_tests": "225/225",
+    "dry_run": "failed: wrong cwd; corrected in next commit; no deployment",
+    "status": "staged for exact CI validation"
+  }
+}

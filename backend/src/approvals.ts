@@ -13,6 +13,7 @@ function publicOperation(operation: ApprovalOperation) {
     summary: operation.summary,
     status: operation.status,
     approval_required: operation.approval_required,
+    immutable_review: operation.immutable_review ?? false,
     risk: operation.risk,
     risk_reasons: operation.risk_reasons,
     changes: operation.changes.map((change) => ({
@@ -34,6 +35,11 @@ function publicOperation(operation: ApprovalOperation) {
     superseded_reason: operation.superseded_reason,
     commit_sha: operation.prepared_commit_sha,
     commit_url: operation.prepared_commit_url,
+    prepared_commit_sha: operation.prepared_commit_sha,
+    prepared_commit_url: operation.prepared_commit_url,
+    pushed_at: operation.pushed_at,
+    pr_number: operation.pr_number,
+    pr_url: operation.pr_url,
     completed_at: operation.completed_at,
   }
 }
@@ -74,6 +80,7 @@ export async function handleApprovals(req: Request, env: Env, url: URL): Promise
         decision?: string
         actor?: string
         idempotency_key?: string
+        expected_review_version?: string
       } | null
       if (body?.decision !== 'approved' && body?.decision !== 'rejected') {
         return jsonError('decision must be approved or rejected')
@@ -82,8 +89,9 @@ export async function handleApprovals(req: Request, env: Env, url: URL): Promise
         env,
         operationId,
         body.decision,
-        body.actor?.trim() || 'bestcode-user',
+        'pwa-owner',
         body.idempotency_key,
+        body.expected_review_version,
       )
       return jsonResponse(publicOperation(operation))
     }
@@ -93,7 +101,7 @@ export async function handleApprovals(req: Request, env: Env, url: URL): Promise
     }
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error)
-    const status = /not found/i.test(message) ? 404 : /cannot be/i.test(message) ? 409 : 502
+    const status = /not found/i.test(message) ? 404 : /cannot be|review version conflict|review diff exceeds|expired/i.test(message) ? 409 : 502
     return jsonError(message, status)
   }
 

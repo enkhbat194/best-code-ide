@@ -57,7 +57,7 @@ function App() {
     <>
       {tab === 'chat' && <MissionWorkspace />}
       {tab === 'files' && <FilesView />}
-      {tab === 'changes' && <ChangesView />}
+      {tab === 'changes' && <ChangesView onRepair={() => setTab('chat')} />}
       {tab === 'preview' && (
         <Suspense fallback={null}>
           <PreviewView />

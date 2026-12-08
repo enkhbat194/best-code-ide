@@ -88,11 +88,12 @@ async function create(store, value) {
   }))
 }
 
-async function decide(store, operationId, decision, idempotencyKey) {
+async function decide(store, operationId, decision, idempotencyKey, expectedVersion) {
+  const reviewed = await (await store.fetch(new Request(`https://approval-store/operations/${operationId}`))).json()
   return store.fetch(new Request(`https://approval-store/operations/${operationId}/decision`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ decision, actor: 'pwa-owner', idempotency_key: idempotencyKey }),
+    body: JSON.stringify({ decision, actor: 'pwa-owner', idempotency_key: idempotencyKey, expected_review_version: expectedVersion ?? reviewed.updated_at }),
   }))
 }
 
@@ -210,6 +211,7 @@ test('one pending same-file operation can be patched before owner approval and k
     expected_old_hash: 'absent',
   }, 'test-github-token', env)
   assert.equal(staged.structuredContent.status, 'pending_approval')
+  const beforeAmend = await (await store.fetch(new Request(`https://approval-store/operations/${staged.structuredContent.operation_id}`))).json()
 
   const amended = await executeSafeWriteMcpTool('repository_apply_patch', {
     project_id: 'bestcode',
@@ -237,6 +239,9 @@ test('one pending same-file operation can be patched before owner approval and k
   assert.equal(stored.changes[0].proposed_content, 'first line\nsecond line\n')
   assert.match(stored.changes[0].proposed_sha256, /^[a-f0-9]{64}$/)
   assert.match(stored.changes[0].diff, /second line/)
+  assert.notEqual(stored.updated_at,beforeAmend.updated_at)
+  assert.equal((await decide(store,stored.operation_id,'approved',crypto.randomUUID(),beforeAmend.updated_at)).status,409)
+  assert.equal((await decide(store,stored.operation_id,'approved',crypto.randomUUID(),stored.updated_at)).status,200)
 })
 
 test('changed file-delivery context is invalidated before a commit object is created', async (t) => {

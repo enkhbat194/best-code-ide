@@ -1,6 +1,8 @@
 import * as gh from './github'
 import { createApproval } from './approvalClient'
 import type { ApprovalOperation } from './approvalStore'
+import { sha256Hex } from './subscriptionCredentials'
+import { scanBoundedWriteContent } from './boundedWriteSafety'
 import { createUnifiedDiff } from './patch'
 import { listProjects } from './projects'
 import { jsonError, jsonResponse, resolveSecret } from './utils'
@@ -44,13 +46,6 @@ function riskReasons(path: string): string[] {
   return reasons
 }
 
-function directLegacyCommitEnabled(env: Env): boolean {
-  return (
-    env.ENABLE_LEGACY_REST_WRITES?.trim().toLowerCase() === 'true' &&
-    env.REQUIRE_APPROVALS?.trim().toLowerCase() === 'false'
-  )
-}
-
 export async function handleFilesCommit(req: Request, env: Env): Promise<Response> {
   let body: CommitRequestBody
   try {
@@ -70,32 +65,25 @@ export async function handleFilesCommit(req: Request, env: Env): Promise<Respons
   const githubToken = resolveSecret(env, 'GITHUB_TOKEN')
   if (!githubToken) return jsonError('GITHUB_TOKEN secret is missing', 500)
 
-  // Safe default: stage a pending approval. Direct commits require two
-  // explicit legacy opt-ins and remain blocked on main/master by repository tools.
-  if (directLegacyCommitEnabled(env)) {
-    try {
-      const path = normalizePath(body.path)
-      const message = (body.message?.trim() || `Update ${path} from mobile app`).slice(0, 160)
-      const result = await gh.putFile(githubToken, owner, repo, path, body.content, message, branch)
-      return jsonResponse({ ok: true, status: 'committed', approvalRequired: false, branch, commitUrl: result.commitUrl })
-    } catch (err) {
-      return jsonError(err instanceof Error ? err.message : String(err), 502)
-    }
-  }
-
+  // Every mobile write stages approval. Legacy env flags cannot enable direct commits.
   if (isProtectedBranch(branch)) {
     return jsonError('Direct changes to main/master are blocked. Create and select a working branch first.', 409)
   }
 
   const project = listProjects(env).find((item) => item.owner === owner && item.repo === repo)
   if (!project) return jsonError('Repository is not present in the approved project registry', 403)
+  if (branch === project.defaultBranch || !branch.startsWith('agent/')) return jsonError('Select an agent/ working branch', 409)
 
   try {
     const path = normalizePath(body.path)
-    const existing = await gh.getFile(githubToken, owner, repo, path, branch)
-    if (existing?.content === body.content) return jsonError('The proposed content is identical to the branch content', 409)
     const branchContext = await gh.getBranch(githubToken, owner, repo, branch)
     if (!branchContext) return jsonError(`Branch not found: ${branch}`, 404)
+    if (branchContext.protected) return jsonError('Protected branch',409)
+    const existing = await gh.getFile(githubToken, owner, repo, path, branchContext.sha)
+    if (existing?.content === body.content) return jsonError('The proposed content is identical to the branch content', 409)
+    const diff = createUnifiedDiff(path, existing?.content ?? null, body.content)
+    if (diff.length>100_000) return jsonError('Diff exceeds complete owner review limit',409)
+    if (![body.content,existing?.content ?? '',diff].every(content=>scanBoundedWriteContent('repository_write_file',{content}).safe)) return jsonError('Unsafe content',409)
 
     const operationId = crypto.randomUUID()
     const now = new Date()
@@ -109,6 +97,7 @@ export async function handleFilesCommit(req: Request, env: Env): Promise<Respons
       summary: `Review the mobile editor change proposed for ${path}.`,
       status: 'pending_approval',
       approval_required: true,
+      immutable_review: true,
       risk: reasons.length > 0 ? 'high' : 'normal',
       risk_reasons: reasons,
       changes: [
@@ -118,7 +107,8 @@ export async function handleFilesCommit(req: Request, env: Env): Promise<Respons
           base_sha: existing?.sha ?? null,
           base_content: existing?.content ?? null,
           proposed_content: body.content,
-          diff: createUnifiedDiff(path, existing?.content ?? null, body.content),
+          proposed_sha256: await sha256Hex(body.content),
+          diff,
         },
       ],
       created_at: now.toISOString(),

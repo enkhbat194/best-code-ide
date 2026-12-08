@@ -29,7 +29,7 @@ export async function getApproval(env: Env, operationId: string): Promise<Approv
 export async function amendApproval(
   env: Env,
   operationId: string,
-  input: { proposed_content: string; proposed_sha256: string; diff: string },
+  input: { proposed_content: string; proposed_sha256: string; diff: string; expected_review_version: string },
 ): Promise<ApprovalOperation> {
   return request<ApprovalOperation>(env, `/operations/${encodeURIComponent(operationId)}/amend`, {
     method: 'POST',
@@ -54,10 +54,11 @@ export async function decideApproval(
   decision: 'approved' | 'rejected',
   actor = 'bestcode-user',
   idempotencyKey?: string,
+  expectedReviewVersion?: string,
 ): Promise<ApprovalOperation> {
   return request<ApprovalOperation>(env, `/operations/${encodeURIComponent(operationId)}/decision`, {
     method: 'POST',
-    body: JSON.stringify({ decision, actor, idempotency_key: idempotencyKey }),
+    body: JSON.stringify({ decision, actor, idempotency_key: idempotencyKey, expected_review_version: expectedReviewVersion }),
   })
 }
 
@@ -127,4 +128,8 @@ export async function updateTask(env: Env, taskId: string, update: Partial<TaskR
     method: 'POST',
     body: JSON.stringify(update),
   })
+}
+
+export function previewRunStore(env: Env, jobId: string, init: RequestInit = {}): Promise<Response> {
+  return stub(env).fetch('https://approval-store/preview-runs/'+encodeURIComponent(jobId), {...init,headers:{'Content-Type':'application/json'}})
 }

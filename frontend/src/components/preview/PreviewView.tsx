@@ -1,7 +1,9 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { DownloadCloud, Lock, Play, RefreshCw, Search, X } from 'lucide-react'
 import { useFsStore } from '../../store/fsStore'
 import { readFile } from '../../lib/fs'
+import { parsePreviewMessage } from '../../../../shared/previewEvidence'
+import { getLastPreviewJob } from '../../lib/autonomousPreview'
 import { buildPreviewDoc } from '../../lib/previewHtml'
 import { fetchGitHubPreviewWorkspace } from '../../lib/previewWorkspace'
 import {
@@ -62,6 +64,8 @@ export function PreviewView() {
   const [running, setRunning] = useState(false)
   const [status, setStatus] = useState<string | null>(null)
   const [logs, setLogs] = useState<ConsoleLine[]>([])
+  const frameRef = useRef<HTMLIFrameElement>(null)
+  const [jobStatus,setJobStatus] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [repositories, setRepositories] = useState<GitHubRepositorySummary[]>([])
   const [selectedRepository, setSelectedRepository] = useState<GitHubRepositorySummary | null>(null)
@@ -92,9 +96,9 @@ export function PreviewView() {
 
   useEffect(() => {
     function handler(event: MessageEvent) {
-      if (event.data?.source === 'codeide-preview') {
-        setLogs((current) => [...current.slice(-199), { level: event.data.level, text: event.data.text }])
-      }
+      if (!frameRef.current || event.source !== frameRef.current.contentWindow || event.origin !== 'null') return
+      const line = parsePreviewMessage(event.data)
+      if (line && line.level !== 'ready') setLogs(current => [...current.slice(-199), line])
     }
     window.addEventListener('message', handler)
     return () => window.removeEventListener('message', handler)
@@ -207,7 +211,7 @@ export function PreviewView() {
           title={selectedFullName || 'GitHub repository сонгох'}
         >
           {loadingRepositories ? <RefreshCw className={styles.spin} size={14} /> : <DownloadCloud size={14} />}
-          <span>{selectedRepository ? selectedRepository.name : 'GitHub repo'}</span>
+          <span>{selectedRepository ? selectedRepository.name : 'GitHub-аас нээх'}</span>
         </button>
         <select value={entry} onChange={(event) => setEntry(event.target.value)} disabled={runnable.length === 0}>
           {runnable.length === 0 && (
@@ -225,14 +229,16 @@ export function PreviewView() {
         </button>
       </div>
 
+      <button onClick={() => void getLastPreviewJob().then(job => setJobStatus(job ? 'AI preview: ' + job.job_id + ' · ' + job.attempts.length + '/3 · ' + (job.attempts.at(-1)?.outcome ?? 'interrupted or running') : 'AI preview байхгүй')).catch(() => setJobStatus('Серверийн төлөв уншигдсангүй'))}>AI preview төлөв</button>
+      {jobStatus && <div className={styles.status}>{jobStatus}</div>}
       {status && <div className={styles.status}>{status}</div>}
       {!srcDoc ? (
         <div className={styles.empty}>
-          <strong>GitHub repo</strong> → repository-оо сонго → <strong>Run</strong> дарж зөвхөн preview нээнэ.
+          {runnable.length ? <>Local entry файл сонгоод <strong>Run</strong> дар.</> : <>AI Chat-д программ бичүүлж local файл үүсгэ. Эсвэл GitHub repo сонгож зөвхөн Preview-д нээ.</>}
         </div>
       ) : (
         <>
-          <div className={styles.frameWrap}><iframe title="preview" sandbox="allow-scripts" srcDoc={srcDoc} /></div>
+          <div className={styles.frameWrap}><iframe ref={frameRef} title="preview" sandbox="allow-scripts" srcDoc={srcDoc} /></div>
           <div className={`${styles.console} scroll-y`}>
             {error && <div className={`${styles.consoleLine} ${styles.error}`}>{error}</div>}
             {logs.map((line, index) => (

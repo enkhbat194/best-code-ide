@@ -3,6 +3,7 @@ import { amendApproval, createApproval, getApproval, listApprovals, markComplete
 import type { ApprovalOperation, RiskLevel, StagedChange } from './approvalStore'
 import { createUnifiedDiff, applyUnifiedPatch } from './patch'
 import { getProject, type ProjectConfig } from './projects'
+import { scanBoundedWriteContent } from './boundedWriteSafety'
 import { sha256Hex } from './subscriptionCredentials'
 import type { Env } from './types'
 
@@ -105,6 +106,26 @@ export const safeWriteMcpTools = [
     },
     outputSchema,
     annotations: writeAnnotations,
+  },
+  {
+    name: 'repository_stage_changes',
+    title: 'Stage one bounded multi-file change set',
+    description: 'Stage related patches and new files as one immutable owner approval. Does not commit, push or delete. Requires exact branch and file SHA.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        project_id: { type: 'string' }, branch: { type: 'string' },
+        expected_branch_head_sha: { type: 'string' },
+        title: { type: 'string' }, summary: { type: 'string' },
+        changes: { type: 'array', minItems: 1, maxItems: 8, items: {
+          type: 'object', properties: {
+            path: { type: 'string' }, expected_old_hash: { type: 'string' },
+            patch: { type: 'string' }, content: { type: 'string' },
+          }, required: ['path', 'expected_old_hash'], additionalProperties: false,
+        } },
+      }, required: ['project_id','branch','expected_branch_head_sha','title','summary','changes'],
+    },
+    outputSchema, annotations: writeAnnotations,
   },
   {
     name: 'repository_delete_file',
@@ -408,25 +429,30 @@ async function stageOperation(
   project: ProjectConfig,
   branch: string,
   args: Record<string, unknown>,
-  change: StagedChange,
+  change: StagedChange | StagedChange[],
 ): Promise<McpWriteToolResult> {
   const branchContext = await gh.getBranch(token, project.owner, project.repo, branch)
   if (!branchContext) throw new Error(`Branch not found: ${branch}`)
   const operationId = crypto.randomUUID()
   const now = new Date()
-  const risk = riskForPath(change.path, change.action)
+  const changes = Array.isArray(change) ? change : [change]
+  if (changes.some(item=>item.diff.length>100_000)) throw new Error('INVALID_ARGUMENT: diff exceeds complete owner review limit')
+  if (typeof args.expected_branch_head_sha === 'string' && branchContext.sha !== args.expected_branch_head_sha) throw new Error('CONTEXT_CONFLICT: branch changed during staging')
+  const reasons = [...new Set(changes.flatMap(item => riskForPath(item.path, item.action).reasons))]
+  const risk = { risk: (reasons.length ? 'high' : 'normal') as RiskLevel, reasons }
   const operation: ApprovalOperation = {
     operation_id: operationId,
     project_id: project.id,
     repository: repoFields(project),
     branch,
-    title: operationTitle(args, `${change.action} ${change.path}`),
-    summary: operationSummary(args, `Review the proposed ${change.action} operation for ${change.path}.`),
+    title: operationTitle(args, `Review ${changes.length} file change(s)`),
+    summary: operationSummary(args, `Review the exact ${changes.length} proposed file change(s).`),
     status: 'pending_approval',
     approval_required: true,
+    ...(Array.isArray(change) ? { immutable_review: true } : {}),
     risk: risk.risk,
     risk_reasons: risk.reasons,
-    changes: [change],
+    changes,
     created_at: now.toISOString(),
     updated_at: now.toISOString(),
     expires_at: new Date(now.getTime() + OPERATION_TTL_MS).toISOString(),
@@ -453,7 +479,7 @@ async function stageOperation(
         base_sha: item.base_sha,
         proposed_sha256: item.proposed_sha256 ?? null,
       })),
-      diff: change.diff,
+      diff: changes.map(item => item.diff).join('\n'),
       next_action: 'The user must approve this operation in BestCode before any commit or push tool can deliver it.',
     },
   })
@@ -609,6 +635,48 @@ export async function executeSafeWriteMcpTool(
 
     branch = requireString(args, 'branch')
     validateWorkingBranch(branch)
+    if (name === 'repository_stage_changes') {
+      if (!branch.startsWith('agent/') || branch === project.defaultBranch) throw new Error('PROTECTED_BRANCH: use agent/<task>')
+      const sha = requireString(args, 'expected_branch_head_sha')
+      if (!/^[a-f0-9]{40}$/.test(sha)) throw new Error('INVALID_ARGUMENT: exact branch SHA required')
+      requireString(args, 'title')
+      requireString(args, 'summary')
+      const head = await gh.getBranch(token, project.owner, project.repo, branch)
+      if (!head || head.protected || head.sha !== sha) throw new Error('CONTEXT_CONFLICT: working branch mismatch')
+      if (!Array.isArray(args.changes) || args.changes.length < 1 || args.changes.length > 8) throw new Error('INVALID_ARGUMENT: 1–8 changes required')
+      const paths = new Set<string>()
+      const staged: StagedChange[] = []
+      let total = 0
+      for (const raw of args.changes) {
+        if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error('INVALID_ARGUMENT: change object required')
+        const item = raw as Record<string, unknown>
+        if (Object.keys(item).some(key => !['path','expected_old_hash','patch','content'].includes(key))) throw new Error('INVALID_ARGUMENT: unknown change field')
+        const path = normalizePath(requireString(item, 'path'))
+        if (paths.has(path)) throw new Error('INVALID_ARGUMENT: duplicate path')
+        paths.add(path)
+        // Never accept credentials or environment files into the model-driven batch.
+        if (/(^|\/)(\.env(?:\..*)?|\.git)(\/|$)/i.test(path)) throw new Error('INVALID_PATH: protected environment path')
+        const expected = requireString(item, 'expected_old_hash')
+        if (!/^(absent|[a-f0-9]{40})$/.test(expected)) throw new Error('INVALID_ARGUMENT: expected file SHA required')
+        const existing = await gh.getFile(token, project.owner, project.repo, path, sha)
+        if ((existing?.sha ?? 'absent') !== expected) throw new Error('BASE_CONFLICT: ' + path)
+        const patch = typeof item.patch === 'string' ? item.patch : null
+        const full = typeof item.content === 'string' ? item.content : null
+        if ((patch === null) === (full === null)) throw new Error('INVALID_ARGUMENT: choose patch or content')
+        if (patch !== null && (!existing || patch.length > 25000)) throw new Error('INVALID_ARGUMENT: bounded patch requires existing file')
+        if (full !== null && existing) throw new Error('INVALID_ARGUMENT: existing files require a patch')
+        const content = patch !== null ? applyUnifiedPatch(existing!.content, patch, path).content : full!
+        if (content === existing?.content || content.length > 100000) throw new Error('INVALID_ARGUMENT: empty change or file too large')
+        const diff = createUnifiedDiff(path, existing?.content ?? null, content)
+        if (diff.length > 100_000) throw new Error('INVALID_ARGUMENT: diff exceeds complete owner review limit')
+        total += content.length + (existing?.content.length ?? 0) + diff.length
+        if (total > 220000) throw new Error('INVALID_ARGUMENT: batch exceeds bounded size')
+        if (![content, existing?.content ?? '', diff].every(value => scanBoundedWriteContent('repository_write_file', { content: value }).safe)) throw new Error('CONTENT_SAFETY_CONFLICT: batch contains unsafe content')
+        staged.push({ action: existing ? 'update' : 'create', path, base_sha: existing?.sha ?? null, base_content: existing?.content ?? null, proposed_content: content, proposed_sha256: await sha256Hex(content), diff })
+      }
+      return stageOperation(env, token, project, branch, args, staged)
+    }
+
     const path = normalizePath(requireString(args, 'path'))
     if (typeof args.expected_base_sha === 'string' && args.expected_base_sha.trim()) {
       const source = await gh.getBranch(token, project.owner, project.repo, project.defaultBranch)
@@ -679,6 +747,7 @@ export async function executeSafeWriteMcpTool(
         if (applied.content === staged.proposed_content) throw new Error('INVALID_ARGUMENT: patch produces no content change')
         const proposedSha256 = await sha256Hex(applied.content)
         const updated = await amendApproval(env, operation.operation_id, {
+          expected_review_version: operation.updated_at,
           proposed_content: applied.content,
           proposed_sha256: proposedSha256,
           diff: createUnifiedDiff(path, staged.base_content, applied.content),

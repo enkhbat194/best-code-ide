@@ -50,6 +50,7 @@ export function ChatView() {
   const owner = useSettingsStore((state) => state.owner)
   const repo = useSettingsStore((state) => state.repo)
   const branch = useSettingsStore((state) => state.branch)
+  const aiProvider = useSettingsStore((state) => state.aiProvider)
   const [text, setText] = useState('')
   const [pickerOpen, setPickerOpen] = useState(false)
   const [submitting, setSubmitting] = useState(false)
@@ -108,7 +109,7 @@ export function ChatView() {
           <Bot size={17} />
           <div>
             <strong>Best Code Agent</strong>
-            <span>DeepSeek provider</span>
+            <span>{aiProvider === 'deepseek' ? 'DeepSeek (зөвшөөрөлтэй)' : 'NVIDIA Nemotron 3 Ultra'}</span>
           </div>
         </div>
         <div className={styles.repoContext}>
@@ -125,7 +126,7 @@ export function ChatView() {
               : 'Эхлээд Settings tab-с backend URL болон token-оо тохируулна уу.'}
           </div>
         )}
-        {messages.map((message) => (
+        {messages.filter((message, index) => message.role !== 'assistant' || Boolean(message.content.trim() || message.toolCalls?.length || message.attachments?.length || (isSending && index === messages.length - 1))).map((message) => (
           <div
             key={message.id}
             className={`${styles.bubbleRow} ${message.role === 'user' ? styles.user : styles.assistant}`}

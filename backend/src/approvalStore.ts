@@ -1,3 +1,4 @@
+import { applyPreviewCommand, previewId, type PreviewJob } from '../../shared/previewEvidence'
 import { applyExecutionCommand, type ExecutionCommand, type MissionExecutionState } from './missionExecutionService'
 
 export type ApprovalStatus =
@@ -48,6 +49,7 @@ export interface ApprovalOperation {
   summary: string
   status: ApprovalStatus
   approval_required: true
+  immutable_review?: boolean
   risk: RiskLevel
   risk_reasons: string[]
   changes: StagedChange[]
@@ -76,6 +78,8 @@ export interface TaskRecord {
   kind: TaskKind
   project_id: string
   operation_id?: string
+  expected_head_sha?: string
+  run_head_sha?: string
   repository: { owner: string; repo: string; full_name: string }
   branch: string
   workflow: string
@@ -121,6 +125,7 @@ interface DecisionRequest {
   decision: 'approved' | 'rejected'
   actor?: string
   idempotency_key?: string
+  expected_review_version?: string
 }
 
 interface SupersedeRequest {
@@ -239,6 +244,29 @@ export class ApprovalStore {
   async fetch(request: Request): Promise<Response> {
     const url = new URL(request.url)
     const segments = url.pathname.split('/').filter(Boolean)
+
+    if (segments[0] === 'preview-runs' && segments.length === 2) {
+      const jobId=segments[1]
+      if (!previewId(jobId)) return json({error:'INVALID_PREVIEW_ID'},400)
+      const key='preview-run:'+jobId
+      if (request.method==='GET') {
+        const job=await this.state.storage.get<PreviewJob>(key)
+        return job ? json(job) : json({error:'PREVIEW_NOT_FOUND'},404)
+      }
+      if (request.method==='POST') {
+        const input=await request.json().catch(()=>null)
+        try {
+          const job=await this.state.storage.transaction(async tx=>{
+            const current=await tx.get<PreviewJob>(key) ?? null
+            const next=applyPreviewCommand(current,jobId,input,Date.now())
+            await tx.put(key,next)
+            return next
+          })
+          return json(job)
+        } catch (error) { return json({error:error instanceof Error ? error.message : 'PREVIEW_COMMAND_FAILED'},409) }
+      }
+      return json({error:'METHOD_NOT_ALLOWED'},405)
+    }
 
     if (segments[0] === 'mission-executions' && segments[1]) {
       const missionId = segments[1]
@@ -428,6 +456,7 @@ export class ApprovalStore {
       if (request.method === 'GET' && segments.length === 2) return json(operation)
 
       if (request.method === 'POST' && segments[2] === 'amend') {
+        if (operation.immutable_review) return json({error:'Immutable review: stage a new approval'},409)
         if (operation.status !== 'pending_approval') {
           return json({ error: `Operation cannot be amended from status ${operation.status}`, operation }, 409)
         }
@@ -438,6 +467,7 @@ export class ApprovalStore {
           proposed_content?: string
           proposed_sha256?: string
           diff?: string
+          expected_review_version?: string
         } | null
         if (
           typeof body?.proposed_content !== 'string' ||
@@ -446,28 +476,30 @@ export class ApprovalStore {
           !/^[a-f0-9]{64}$/.test(body.proposed_sha256) ||
           typeof body.diff !== 'string' ||
           !body.diff ||
-          body.diff.length > 1_000_000
+          body.diff.length > 100_000 || typeof body.expected_review_version !== 'string'
         ) {
           return json({ error: 'A bounded amended content, SHA-256, and diff are required' }, 400)
         }
         if (await sha256Hex(body.proposed_content) !== body.proposed_sha256) {
           return json({ error: 'Amended proposed content hash mismatch' }, 409)
         }
-        const current = operation.changes[0]
-        if (current.proposed_sha256 === body.proposed_sha256) return json(operation)
-        const now = new Date().toISOString()
-        const updated: ApprovalOperation = {
-          ...operation,
-          updated_at: now,
-          changes: [{
-            ...current,
-            proposed_content: body.proposed_content,
-            proposed_sha256: body.proposed_sha256,
-            diff: body.diff,
-          }],
-        }
-        await this.state.storage.put(operationKey(operationId), updated)
-        return json(updated)
+        const proposedContent = body.proposed_content
+        const proposedHash = body.proposed_sha256
+        const diff = body.diff
+        return this.state.storage.transaction(async tx => {
+          const latest = await tx.get<ApprovalOperation>(operationKey(operationId))
+          if (!latest || latest.status !== 'pending_approval' || isExpired(latest) || latest.immutable_review || latest.updated_at !== body.expected_review_version) return json({error:'Review version conflict: refresh and stage again'},409)
+          if (latest.changes.length !== 1 || latest.changes[0].action === 'delete') return json({error:'Invalid amend scope'},409)
+          const current = latest.changes[0]
+          if (current.proposed_sha256 === proposedHash) return json(latest)
+          const now = new Date(Math.max(Date.now(), Date.parse(latest.updated_at) + 1)).toISOString()
+          const updated: ApprovalOperation = {
+            ...latest, updated_at: now,
+            changes: [{...current, proposed_content: proposedContent, proposed_sha256: proposedHash, diff}],
+          }
+          await tx.put(operationKey(operationId), updated)
+          return json(updated)
+        })
       }
 
       if (request.method === 'POST' && segments[2] === 'decision') {
@@ -475,7 +507,7 @@ export class ApprovalStore {
         if (!body || (body.decision !== 'approved' && body.decision !== 'rejected')) {
           return json({ error: 'decision must be approved or rejected' }, 400)
         }
-        const actor = cleanString(body.actor, 80) ?? 'bestcode-user'
+        const actor = 'pwa-owner' // owner-authenticated shared credential; not a caller-supplied identity
         const suppliedKey = typeof body.idempotency_key === 'string'
           ? body.idempotency_key.trim()
           : undefined
@@ -485,27 +517,29 @@ export class ApprovalStore {
         // Legacy clients are assigned a deterministic key so a cached PWA cannot
         // accidentally create a second transition during a rolling deployment.
         const idempotencyKey = suppliedKey ?? `legacy:${operationId}:${body.decision}`
-        if (operation.status !== 'pending_approval') {
-          if (
-            operation.decision === body.decision &&
-            operation.decision_idempotency_key === idempotencyKey
-          ) {
-            return json(operation)
+        return this.state.storage.transaction(async tx => {
+          const latest = await tx.get<ApprovalOperation>(operationKey(operationId))
+          if (!latest) return json({error:'Operation not found'},404)
+          if (isExpired(latest)) {
+            const now = new Date().toISOString()
+            const expired = {...latest, status:'expired' as const, updated_at:now, expired_at:now}
+            await tx.put(operationKey(operationId), expired)
+            return json({error:'Operation expired',operation:expired},409)
           }
-          return json({ error: `Operation cannot be decided from status ${operation.status}`, operation }, 409)
-        }
-        const now = new Date().toISOString()
-        const updated: ApprovalOperation = {
-          ...operation,
-          status: body.decision,
-          updated_at: now,
-          decided_at: now,
-          decision: body.decision,
-          decision_actor: actor,
-          decision_idempotency_key: idempotencyKey,
-        }
-        await this.state.storage.put(operationKey(operationId), updated)
-        return json(updated)
+          if (latest.status !== 'pending_approval') {
+            if (latest.decision === body.decision && latest.decision_idempotency_key === idempotencyKey) return json(latest)
+            return json({error:`Operation cannot be decided from status ${latest.status}`,operation:latest},409)
+          }
+          if (body.decision === 'approved' && body.expected_review_version !== latest.updated_at) return json({error:'Review version conflict: refresh and inspect the exact changes'},409)
+          if (body.decision === 'approved' && latest.changes.some(change=>change.diff.length>100_000)) return json({error:'Review diff exceeds visible limit'},409)
+          const now = new Date(Math.max(Date.now(), Date.parse(latest.updated_at) + 1)).toISOString()
+          const updated: ApprovalOperation = {
+            ...latest, status:body.decision, updated_at:now, decided_at:now,
+            decision:body.decision, decision_actor:actor, decision_idempotency_key:idempotencyKey,
+          }
+          await tx.put(operationKey(operationId), updated)
+          return json(updated)
+        })
       }
 
       if (request.method === 'POST' && segments[2] === 'supersede') {
@@ -646,6 +680,7 @@ export class ApprovalStore {
           status: body.status ?? task.status,
           conclusion: body.conclusion ?? task.conclusion,
           run_id: body.run_id ?? task.run_id,
+          run_head_sha: body.run_head_sha ?? task.run_head_sha,
           run_url: body.run_url ?? task.run_url,
           started_at: body.started_at ?? task.started_at,
           completed_at: body.completed_at ?? task.completed_at,

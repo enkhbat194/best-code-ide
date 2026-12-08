@@ -108,6 +108,7 @@ const IRREVERSIBLE_TOOLS = new Set([
 ])
 
 const APPROVAL_REQUIRED_TOOLS = new Set([
+  'repository_stage_changes',
   'repository_write_file',
   'repository_apply_patch',
   'repository_delete_file',

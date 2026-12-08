@@ -56,12 +56,14 @@ test('workflow task keeps the pushed approval operation binding for authoritativ
     created_at: '2026-07-25T00:00:00.000Z',
     updated_at: '2026-07-25T00:00:00.000Z',
     pushed_at: '2026-07-25T00:00:00.000Z',
+    prepared_commit_sha: 'a'.repeat(40),
     expires_at: '2026-07-26T00:00:00.000Z',
   })
 
   const originalFetch = globalThis.fetch
   globalThis.fetch = async (input, init) => {
     const request = input instanceof Request ? input : new Request(input, init)
+    if (request.method === 'GET' && request.url.includes('/git/ref/heads/')) return Response.json({ object: {sha: 'a'.repeat(40)} })
     assert.equal(request.method, 'POST')
     assert.match(request.url, /\/actions\/workflows\/validate\.yml\/dispatches$/)
     return new Response(null, { status: 204 })
@@ -78,5 +80,6 @@ test('workflow task keeps the pushed approval operation binding for authoritativ
   const task = await storage.get(`task:${result.structuredContent.task_id}`)
   assert.equal(task.operation_id, operationId)
   assert.equal(task.kind, 'build')
+  assert.equal(task.expected_head_sha, 'a'.repeat(40))
   assert.equal(task.branch, 'agent/chat11-smoke-abc123')
 })

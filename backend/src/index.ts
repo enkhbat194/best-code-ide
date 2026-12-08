@@ -40,6 +40,7 @@ import { handleSubscriptionCredentialApi } from './subscriptionCredentialApi'
 import { handleBoundedWriteCredentialApi } from './boundedWriteCredentialApi'
 import type { RequestPrincipal } from './subscriptionCredentialTypes'
 import { handleTasks } from './tasks'
+import { handlePreviewRuns } from './previewRuns'
 import { handleWorkspaceExport } from './workspace'
 import { CORS_HEADERS, jsonError, jsonResponse, resolveSecret, withCors } from './utils'
 import type { Env } from './types'
@@ -211,6 +212,9 @@ export default {
     const maintenanceResponse = await handleMaintenance(req, env, url)
     if (maintenanceResponse) return maintenanceResponse
 
+    const previewRunResponse = await handlePreviewRuns(req, env, url)
+    if (previewRunResponse) return previewRunResponse
+
     const taskResponse = await handleTasks(req, env, url)
     if (taskResponse) return taskResponse
 
@@ -225,7 +229,7 @@ export default {
     if (url.pathname === '/api/llm' && req.method === 'POST') return handleLlm(req, env)
 
     if (url.pathname === '/api/chat' && req.method === 'POST') {
-      if (!enabledExplicitly(env.ENABLE_LEGACY_AGENT)) return jsonError('Legacy repository agent disabled; use the approval-gated workflow.', 410)
+      if (!enabledExplicitly(env.ENABLE_LEGACY_AGENT)) return jsonError('Legacy read-only repository chat disabled; use the approval-gated workflow.', 410)
       return handleChat(req, env)
     }
 

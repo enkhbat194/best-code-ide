@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { Clock3, GitBranch, GitCompare, PlayCircle, RefreshCw, ShieldCheck, ShieldX, Trash2, XCircle } from 'lucide-react'
+import { useChatStore } from '../../store/chatStore'
 import { useSettingsStore } from '../../store/settingsStore'
 import {
+  advanceApprovedDelivery,
   cancelRepositoryTask,
   completeBranchDeletion,
   compareBranches,
@@ -12,7 +14,6 @@ import {
   readRepositoryTaskLogs,
   refreshRepositoryTask,
   requestBranchDeletion,
-  runValidation,
   startRepositoryTask,
   validationStatus,
   waitValidation,
@@ -47,7 +48,7 @@ function localTime(value?: string): string {
   })
 }
 
-export function ChangesView() {
+export function ChangesView({ onRepair }: { onRepair: () => void }) {
   const owner = useSettingsStore((state) => state.owner)
   const repo = useSettingsStore((state) => state.repo)
   const branch = useSettingsStore((state) => state.branch)
@@ -109,6 +110,7 @@ export function ChangesView() {
           operation.operation_id,
           decision,
           decisionKey(operation.operation_id, decision),
+          operation.updated_at,
         )
         setApprovals((items) => items.map((item) => item.operation_id === updated.operation_id ? updated : item))
 
@@ -167,7 +169,7 @@ export function ChangesView() {
         </div>
       )}
 
-      <section className={styles.section}>
+      <details className={styles.section}><summary>Branch удирдлага</summary>
         <div className={styles.sectionHeading}>
           <h2><GitBranch size={16} /> Branch cleanup</h2>
           <button
@@ -205,7 +207,7 @@ export function ChangesView() {
             </article>
           ))}
         </div>
-      </section>
+      </details>
 
       <section className={styles.section}>
         <div className={styles.sectionHeading}>
@@ -267,12 +269,31 @@ export function ChangesView() {
                 <div key={`${operation.operation_id}:${change.path}`}>
                   <div className={styles.changeMeta}>{change.action.toUpperCase()} · {change.path}</div>
                   <pre className={styles.output}>{change.diff}</pre>
+                  {change.diff_truncated && <p>Diff бүрэн харагдахгүй байна. Жижиг өөрчлөлт болгон дахин бэлтгэнэ үү.</p>}
                 </div>
               ))}
+              {['approved','commit_prepared','pushed'].includes(operation.status) && !operation.risk_reasons.includes('branch_deletion') && operation.branch === branch && branch.startsWith('agent/') && (
+                <button className={styles.primary} disabled={busy || decisionBusyId !== null} onClick={() => execute(async () => {
+                  try { setStatus(await advanceApprovedDelivery(operation.operation_id, setStatus)) }
+                  finally { await Promise.all([refreshApprovals(), refreshTasks()]) }
+                })}>Батлагдсан ажлыг үргэлжлүүлэх</button>
+              )}
+              {operation.status === 'pushed' && operation.branch === branch && tasks.some(task => task.operation_id === operation.operation_id && task.status === 'failed') && (
+                <button disabled={busy} onClick={() => {
+                  const chat = useChatStore.getState()
+                  if (chat.isSending) { setError('Өмнөх AI ажил дуусаагүй.'); return }
+                  if (useSettingsStore.getState().aiProvider !== 'nvidia') { setError('Үнэгүй NVIDIA provider сонгоно уу.'); return }
+                  if (!window.confirm('AI энэ CI алдааг оношилж, шинэ approval бэлтгэнэ. Commit, push, merge хийхгүй. Үргэлжлүүлэх үү?')) return
+                  const prompt = 'CI алдааг оношилж зас. repository_repair_context ашигла. Operation ID: ' + operation.operation_id + '. Яг одоогийн branch болон файлын SHA-г унш. Алдааг кодоор баталгаажуулж шинэ нэгдсэн approval бэлтгэ. Commit, push, merge хийхгүй. CI нотолгоогүй амжилттай гэж бүү хэл.'
+                  onRepair()
+                  void chat.send(prompt)
+                }}>AI-аар алдаа засуулах</button>
+              )}
+              {operation.pr_url && <a href={operation.pr_url} target="_blank" rel="noopener noreferrer">Draft PR #{operation.pr_number}</a>}
               <div className={styles.actions}>
                 <button
                   className={styles.primary}
-                  disabled={busy || decisionBusyId !== null || operation.status !== 'pending_approval'}
+                  disabled={busy || decisionBusyId !== null || operation.status !== 'pending_approval' || operation.changes.some(change=>change.diff_truncated)}
                   onClick={() => requestDecision(operation, 'approved')}
                 >
                   <ShieldCheck size={14} /> Approve
@@ -381,7 +402,7 @@ export function ChangesView() {
         {taskLogs && <pre className={styles.output}>{taskLogs}</pre>}
       </section>
 
-      <section className={styles.section}>
+      <details className={styles.section}><summary>Кодын ялгаа</summary>
         <h2><GitCompare size={16} /> Branch diff</h2>
         <div className={styles.row}>
           <label>
@@ -403,9 +424,9 @@ export function ChangesView() {
           <RefreshCw size={14} /> Diff шинэчлэх
         </button>
         <pre className={styles.output}>{diff || 'Approved operation push хийгдсэний дараа branch diff энд харагдана.'}</pre>
-      </section>
+      </details>
 
-      <section className={styles.section}>
+      <details className={styles.section}><summary>Хуучин CI шалгалт</summary>
         <h2><PlayCircle size={16} /> Legacy validation</h2>
         <div className={styles.actions}>
           <button
@@ -426,18 +447,10 @@ export function ChangesView() {
           >
             Одоо явааг хүлээх
           </button>
-          <button
-            disabled={busy || protectedBranch}
-            onClick={() => execute(async () => {
-              setValidation(await runValidation(branch, 35))
-              setStatus('Validation ажиллаж дууслаа.')
-            })}
-          >
-            Дахин ажиллуулах
-          </button>
+          <p>Шинээр build/test ажиллуулах бол дээрх approved operation-ийн хүргэлтийн системийг ашиглана.</p>
         </div>
         <pre className={styles.output}>{validation || 'Хуучин validate.yml-ийн үр дүн энд харагдана.'}</pre>
-      </section>
+      </details>
 
       <div className={styles.notice}>
         Pull Request-ийг UI-аас шууд нээхгүй. Approved operation → commit → push → build/test success дарааллыг BestCode MCP баталгаажуулсны дараа draft PR үүсгэнэ.

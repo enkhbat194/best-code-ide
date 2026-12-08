@@ -13,10 +13,6 @@ async function toolResponse(name: string, args: Record<string, unknown>, env: En
   }
 }
 
-function legacyWritesEnabled(env: Env): boolean {
-  return env.ENABLE_LEGACY_REST_WRITES?.trim().toLowerCase() === 'true'
-}
-
 function legacyWriteDisabled(): Response {
   return jsonError(
     'Legacy REST write is disabled. Use the /api/actions gateway with staged changes, user approval, repository_commit, and repository_push.',
@@ -24,13 +20,9 @@ function legacyWriteDisabled(): Response {
   )
 }
 
-/** Legacy REST surface. Read operations remain available; direct repository writes are explicit opt-in only. */
+/** Legacy REST surface is permanently read-only, regardless of environment flags. */
 export async function handleRest(req: Request, env: Env, url: URL): Promise<Response | null> {
-  if (url.pathname === '/api/repos' && req.method === 'POST') {
-    if (!legacyWritesEnabled(env)) return legacyWriteDisabled()
-    const body = (await req.json().catch(() => ({}))) as Record<string, unknown>
-    return toolResponse('create_repo', body, env, { owner: '', repo: '', branch: '' })
-  }
+  if (url.pathname === '/api/repos' && req.method === 'POST') return legacyWriteDisabled()
 
   const match = url.pathname.match(/^\/api\/repos\/([^/]+)\/([^/]+)(\/.*)?$/)
   if (!match) return null
@@ -67,35 +59,17 @@ export async function handleRest(req: Request, env: Env, url: URL): Promise<Resp
     return toolResponse('read_files', { paths: body.paths ?? [] }, env, ctx)
   }
 
-  if (sub === '/file' && req.method === 'PUT') {
-    if (!legacyWritesEnabled(env)) return legacyWriteDisabled()
-    const body = (await req.json().catch(() => ({}))) as { path?: string; content?: string; message?: string }
-    if (!body.path) return jsonError('path is required in body')
-    return toolResponse('write_file', body, env, ctx)
-  }
+  if (sub === '/file' && req.method === 'PUT') return legacyWriteDisabled()
 
-  if (sub === '/files/commit' && req.method === 'POST') {
-    if (!legacyWritesEnabled(env)) return legacyWriteDisabled()
-    const body = (await req.json().catch(() => ({}))) as { message?: string; changes?: unknown[] }
-    return toolResponse('commit_files', body, env, ctx)
-  }
+  if (sub === '/files/commit' && req.method === 'POST') return legacyWriteDisabled()
 
-  if (sub === '/file' && req.method === 'DELETE') {
-    if (!legacyWritesEnabled(env)) return legacyWriteDisabled()
-    const path = url.searchParams.get('path') ?? ''
-    const message = url.searchParams.get('message') ?? undefined
-    return toolResponse('delete_file', { path, message }, env, ctx)
-  }
+  if (sub === '/file' && req.method === 'DELETE') return legacyWriteDisabled()
 
   if (sub === '/branches' && req.method === 'GET') {
     return toolResponse('list_branches', { limit: Number(url.searchParams.get('limit') ?? '30') }, env, ctx)
   }
 
-  if (sub === '/branches' && req.method === 'POST') {
-    if (!legacyWritesEnabled(env)) return legacyWriteDisabled()
-    const body = (await req.json().catch(() => ({}))) as { name?: string; from?: string }
-    return toolResponse('create_branch', body, env, ctx)
-  }
+  if (sub === '/branches' && req.method === 'POST') return legacyWriteDisabled()
 
   if (sub === '/compare' && req.method === 'GET') {
     return toolResponse(
@@ -112,10 +86,7 @@ export async function handleRest(req: Request, env: Env, url: URL): Promise<Resp
     return toolResponse('list_commits', { path, limit }, env, ctx)
   }
 
-  if (sub === '/validation' && req.method === 'POST') {
-    const body = (await req.json().catch(() => ({}))) as { branch?: string; wait_seconds?: number }
-    return toolResponse('run_validation', body, env, ctx)
-  }
+  if (sub === '/validation' && req.method === 'POST') return legacyWriteDisabled()
 
   if (sub === '/validation' && req.method === 'GET') {
     return toolResponse('validation_status', { branch: url.searchParams.get('branch') ?? branch }, env, ctx)
@@ -132,17 +103,7 @@ export async function handleRest(req: Request, env: Env, url: URL): Promise<Resp
     return toolResponse('validation_details', { run_id: Number(url.searchParams.get('run_id') ?? '0') }, env, ctx)
   }
 
-  if (sub === '/pulls' && req.method === 'POST') {
-    if (!legacyWritesEnabled(env)) return legacyWriteDisabled()
-    const body = (await req.json().catch(() => ({}))) as {
-      title?: string
-      head?: string
-      base?: string
-      body?: string
-      draft?: boolean
-    }
-    return toolResponse('create_pull_request', body, env, ctx)
-  }
+  if (sub === '/pulls' && req.method === 'POST') return legacyWriteDisabled()
 
   return null
 }
