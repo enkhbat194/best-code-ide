@@ -20,8 +20,17 @@ function audit(dir,stage){
 for(const dir of ['backend','frontend']){
   audit(dir,'before')
   if(dir==='backend'){
-    const upgrade=npm(dir,['install','--save-dev','--save-exact','--package-lock-only','--ignore-scripts','wrangler@4.171.1'])
-    if(upgrade.status!==0)throw Error('Wrangler candidate resolution failed')
+    const metadata=npm(dir,['view','wrangler@4.171.1','peerDependencies','engines','--json'])
+    if(metadata.status!==0)throw Error('Wrangler peer metadata unavailable')
+    const peers=JSON.parse(metadata.stdout)
+    console.log('WRANGLER_METADATA '+JSON.stringify(peers))
+    const range=peers.peerDependencies?.['@cloudflare/workers-types']
+    const packages=['wrangler@4.171.1',...(typeof range==='string'&&range?['@cloudflare/workers-types@'+range]:[])]
+    const upgrade=npm(dir,['install','--save-dev','--save-exact','--package-lock-only','--ignore-scripts',...packages])
+    if(upgrade.status!==0){
+      console.log('WRANGLER_RESOLUTION '+String(upgrade.stderr).split('\n').filter(line=>/npm (error|ERR!) (code|ERESOLVE|Found:|Could not resolve|peer |Conflicting|Unsupported|EBADENGINE|ETARGET|No matching)/i.test(line)).slice(0,20).join('\n'))
+      throw Error('Wrangler candidate resolution failed')
+    }
   }
   const fix=npm(dir,['audit','fix','--package-lock-only','--ignore-scripts','--json'])
   console.log('FIX_EXIT '+dir+' '+fix.status)

@@ -20,6 +20,8 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: 22
+      - name: Resolve public advisory CVE aliases
+        run: node scripts/dependency-cve-aliases.mjs
       - name: Audit exact locks and generate non-force candidate
         run: node scripts/dependency-candidate.mjs
       - name: Test candidate
