@@ -129,6 +129,8 @@ export async function pushPreparedCommit(
   expectedParentSha: string,
 ): Promise<{ sha: string; branch: string }> {
   const current = await getBranchHead(token, owner, repo, branch)
+  // A lost response after a successful push can safely resume only at the exact prepared SHA.
+  if (current === commitSha) return { sha: commitSha, branch }
   if (current !== expectedParentSha) {
     throw new Error(`BRANCH_CONFLICT: expected ${expectedParentSha} but ${branch} is now at ${current}`)
   }

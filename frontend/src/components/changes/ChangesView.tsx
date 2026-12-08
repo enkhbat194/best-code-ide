@@ -272,9 +272,12 @@ export function ChangesView() {
               ))}
               {['approved','commit_prepared','pushed'].includes(operation.status) && !operation.risk_reasons.includes('branch_deletion') && operation.branch === branch && branch.startsWith('agent/') && (
                 <button className={styles.primary} disabled={busy || decisionBusyId !== null} onClick={() => execute(async () => {
-                  try { setStatus(await advanceApprovedDelivery(operation.operation_id)) }
+                  try { setStatus(await advanceApprovedDelivery(operation.operation_id, setStatus)) }
                   finally { await Promise.all([refreshApprovals(), refreshTasks()]) }
                 })}>Батлагдсан ажлыг үргэлжлүүлэх</button>
+              )}
+              {operation.status === 'pushed' && operation.branch === branch && tasks.some(task => task.operation_id === operation.operation_id && task.status === 'failed') && (
+                <button disabled={busy} onClick={() => { const prompt = 'CI алдааг оношилж зас. repository_repair_context ашигла. Operation ID: ' + operation.operation_id + '. Шинэ нэгдсэн approval бэлтгэ. Commit, push, merge хийхгүй.'; void navigator.clipboard.writeText(prompt).then(() => setStatus('AI Chat-д хуулсан засварын даалгаврыг оруулна уу.')).catch(() => setError(prompt)) }}>AI-аар алдаа засуулах даалгавар</button>
               )}
               {operation.pr_url && <a href={operation.pr_url} target="_blank" rel="noopener noreferrer">Draft PR #{operation.pr_number}</a>}
               <div className={styles.actions}>

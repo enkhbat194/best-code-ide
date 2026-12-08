@@ -16,6 +16,7 @@ test('repository AI bridge has explicit allowlist and approval boundaries',async
   assert.doesNotMatch(scope,/['"](?:repository_commit|repository_push|repository_create_pull_request|approval_granted|deployment_start)['"]/)
   assert.match(scope,/window\.confirm/)
   assert.match(scope,/branch\.startsWith\('agent\/'\)/)
+  assert.match(scope,/repository_stage_changes/)
   assert.match(agent,/runAgentRepoAction/)
   assert.match(agent,/Explicit file paths are required/)
 })

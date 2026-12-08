@@ -21,3 +21,9 @@ This is a foundation, not autonomous self-update completion.
 - REST and MCP task dispatch share one implementation. Approval-bound CI tasks record expected commit SHA and actual workflow run SHA; PR gate rechecks exact branch, operation, workflow, GitHub run and success. Legacy tasks without SHA evidence cannot qualify.
 - Owner-only Changes button advances commit, push, build, test, draft PR one bounded stage at a time. It does not grant approvals or merge/deploy. Working branch is selected after confirmed creation.
 - Current staging remains single-file; atomic multi-file semantic approval, server-side lease/retry recovery and full live end-to-end proof remain required. No production changes or deleted infrastructure.
+
+## Autonomous core iteration
+- Legacy owner-authenticated gateway offers bounded multi-file patch/create staging, one immutable approval, exact branch and per-file SHA, aggregate risk and content checks. Not added to subscription bounded-write allowlist. File deletion remains separately approval-gated.
+- Foreground owner delivery loops through existing server states with bounded polling, exact evidence gates and per-operation browser lock when available. Closing the app pauses client execution; reopening Changes and pressing Continue resumes persisted backend states. Deterministic CI task ID avoids duplicate dispatch records; exact already-pushed SHA allows recovery after lost push response. Lost dispatch/PR response and server-side execution lease recovery are not yet complete.
+- Repair context exposes only structured compiler/test locations, not raw logs. Owner can copy a repair task to AI Chat, which reads sources and stages a fresh approval. Automatic AI repair and runtime preview are not yet proven.
+- BC-R19 unchanged; no merge or deploy, no paid provider.

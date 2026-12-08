@@ -362,12 +362,13 @@ export async function getReleaseIntegrity(client: {
 
 // Explicit allowlist for the PWA agent. Existing owner authentication and backend
 // approval rules apply; no direct approval, commit, push, merge or deploy capability.
-export type AgentRepoAction = 'repository_tree' | 'repository_read_file' | 'repository_search_code' | 'repository_get_branch' | 'repository_create_branch' | 'repository_apply_patch' | 'repository_status'
-const agentRepoActions = new Set<AgentRepoAction>(['repository_tree','repository_read_file','repository_search_code','repository_get_branch','repository_create_branch','repository_apply_patch','repository_status'])
+export type AgentRepoAction = 'repository_tree' | 'repository_read_file' | 'repository_search_code' | 'repository_get_branch' | 'repository_create_branch' | 'repository_apply_patch' | 'repository_stage_changes' | 'repository_status' | 'repository_repair_context'
+const agentRepoActions = new Set<AgentRepoAction>(['repository_tree','repository_read_file','repository_search_code','repository_get_branch','repository_create_branch','repository_apply_patch','repository_stage_changes','repository_status','repository_repair_context'])
 export async function runAgentRepoAction(name: AgentRepoAction, args: Record<string, unknown>): Promise<string> {
   if (!agentRepoActions.has(name)) throw new Error('Repository action not permitted')
   const { owner, repo, branch } = settings()
   const projectId = await configuredProjectId()
+  if (name === 'repository_repair_context') return readRepairContext(projectId, branch, args.operation_id)
   const safeArgs: Record<string, unknown> = { project_id: projectId, branch }
   if (name === 'repository_tree') {
     safeArgs.limit = 100
@@ -385,6 +386,16 @@ export async function runAgentRepoAction(name: AgentRepoAction, args: Record<str
     if (!window.confirm(`Create working branch ${target} in ${owner}/${repo} from ${branch}? No production changes.`)) throw new Error('Owner declined branch creation')
     safeArgs.name = target
     safeArgs.from_branch = branch
+  } else if (name === 'repository_stage_changes') {
+    if (!branch.startsWith('agent/')) throw new Error('Select agent/ branch')
+    if (!Array.isArray(args.changes) || args.changes.length < 1 || args.changes.length > 8) throw new Error('Provide 1–8 related changes')
+    if (typeof args.expected_branch_head_sha !== 'string' || !/^[a-f0-9]{40}$/.test(args.expected_branch_head_sha)) throw new Error('Read exact branch SHA first')
+    if (typeof args.title !== 'string' || typeof args.summary !== 'string') throw new Error('Title and summary required')
+    if (!window.confirm(`Stage one review for ${args.changes.length} files in ${owner}/${repo}:${branch}? No commit or push.`)) throw new Error('Owner declined staging')
+    safeArgs.changes = args.changes
+    safeArgs.expected_branch_head_sha = args.expected_branch_head_sha
+    safeArgs.title = args.title.slice(0,160)
+    safeArgs.summary = args.summary.slice(0,1000)
   } else if (name === 'repository_apply_patch') {
     if (!branch.startsWith('agent/')) throw new Error('Select an agent/ working branch in Settings first')
     if (typeof args.path !== 'string' || typeof args.patch !== 'string' || !args.patch || args.patch.length > 25000) throw new Error('A bounded single-file patch is required')
@@ -407,7 +418,7 @@ export async function runAgentRepoAction(name: AgentRepoAction, args: Record<str
 }
 
 // Owner UI only; this is intentionally not an AI-callable tool.
-export async function advanceApprovedDelivery(operationId: string): Promise<string> {
+async function advanceApprovedDeliveryStep(operationId: string): Promise<string> {
   const { owner, repo, branch } = settings()
   const projectId = await configuredProjectId()
   const operation = await getApproval(operationId)
@@ -438,4 +449,58 @@ export async function advanceApprovedDelivery(operationId: string): Promise<stri
   }
   const pr = await actionRequest<{url: string}>('repository_create_pull_request', {...scope, draft: true})
   return 'Draft PR үүслээ: ' + (pr.result?.url ?? '')
+}
+
+/** Bounded foreground continuation; all actual progress is persisted by the backend. */
+export async function advanceApprovedDelivery(operationId: string, onProgress?: (message: string) => void): Promise<string> {
+  const initial = settings()
+  const stillSame = () => {
+    const now = settings()
+    return now.owner === initial.owner && now.repo === initial.repo && now.branch === initial.branch && now.backendUrl === initial.backendUrl && now.authToken === initial.authToken
+  }
+  const run = async () => {
+    for (let i = 0; i < 18; i++) {
+      if (!stillSame()) throw new Error('Project changed; delivery paused')
+      if (document.visibilityState !== 'visible') return 'Ажил хадгалагдсан. Апп нээж үргэлжлүүлнэ үү.'
+      const message = await advanceApprovedDeliveryStep(operationId)
+      onProgress?.(message)
+      const operation = await getApproval(operationId)
+      if (operation.status === 'pull_request_opened') return message
+      if (message.includes('үргэлжилж байна')) await new Promise(resolve => setTimeout(resolve, 4000))
+    }
+    return 'Төлөв хадгалагдсан. Үргэлжлүүлэх товчоор дахин эхлүүлнэ.'
+  }
+  if (navigator.locks) return navigator.locks.request('bestcode-delivery:' + operationId, {ifAvailable:true}, lock => lock ? run() : Promise.resolve('Энэ ажил өөр цонхонд үргэлжилж байна.'))
+  return run()
+}
+
+// Return only structured, bounded compiler/test diagnostics, never raw CI logs.
+async function readRepairContext(projectId: string, branch: string, operationId: unknown): Promise<string> {
+  if (typeof operationId !== 'string' || !/^[a-f0-9-]{16,64}$/i.test(operationId)) throw new Error('Operation ID required')
+  const op = await getApproval(operationId)
+  if (op.project_id !== projectId || op.branch !== branch || op.status !== 'pushed' || !op.prepared_commit_sha) throw new Error('No matching pushed operation')
+  const head = await actionRequest<{sha:string}>('repository_get_branch', {project_id:projectId,branch})
+  if (head.result?.sha !== op.prepared_commit_sha) throw new Error('Branch changed; inspect current source')
+  const tasks = await rawRequest<{items:RepositoryTask[]}>('/api/tasks?operation_id=' + encodeURIComponent(operationId) + '&limit=100')
+  const diagnostics: {kind:string; task_id:string; findings:string[]}[] = []
+  for (const task of tasks.items.filter(item => item.project_id === projectId && item.branch === branch && item.expected_head_sha === op.prepared_commit_sha && item.status === 'failed' && item.run_head_sha === op.prepared_commit_sha).slice(0,2)) {
+    const findings = new Set<string>()
+    let offset = 0
+    for (let page = 0; page < 6; page++) {
+      const log = await readRepositoryTaskLogs(task.task_id, offset)
+      for (const line of log.content.split('\n')) {
+        const ts = /((?:frontend\/|backend\/|shared\/|src\/)[A-Za-z0-9_./-]+\.(?:tsx?|mjs|js))\((\d+),(\d+)\): error (TS\d+)/.exec(line)
+        const test = /\bnot ok (\d+)\s*-/.exec(line)
+        const loc = /((?:backend\/|frontend\/|shared\/)[A-Za-z0-9_./-]+\.test\.(?:mjs|ts|js)):(\d+):(\d+)/.exec(line)
+        if (ts && !ts[1].includes('..')) findings.add(ts[1] + ':' + ts[2] + ':' + ts[3] + ' ' + ts[4])
+        if (test) findings.add('Failed test #' + test[1])
+        if (loc && !loc[1].includes('..')) findings.add(loc[1] + ':' + loc[2] + ':' + loc[3])
+        if (findings.size >= 30) break
+      }
+      if (findings.size >= 30 || log.next_offset === null || log.next_offset <= offset) break
+      offset = log.next_offset
+    }
+    diagnostics.push({kind:task.kind,task_id:task.task_id,findings:[...findings]})
+  }
+  return JSON.stringify({operation_id:operationId, branch, commit_sha:op.prepared_commit_sha, changed_paths:op.changes.map(change=>change.path), diagnostics, next_action:'Inspect source and tests; stage a NEW approval. No automatic commit, retry or merge.'})
 }

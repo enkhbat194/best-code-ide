@@ -5,6 +5,11 @@ import { getBranchHead } from './gitDelivery'
 import { dispatchWorkflow, getRun } from './workflowRunner'
 import type { Env } from './types'
 
+async function deterministicTaskId(projectId: string, operationId: string, kind: string, workflow: string, sha: string): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify([projectId,operationId,kind,workflow,sha])))
+  return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2,'0')).join('').slice(0,32)
+}
+
 export async function startRepositoryWorkflow(env: Env, token: string, project: ProjectConfig, branch: string, kind: TaskKind, workflow: string | undefined, operationId?: string): Promise<TaskRecord> {
   if (branch === 'main' || branch === 'master') throw new Error('PROTECTED_BRANCH: use a working branch')
   if (!workflow) throw new Error(`${kind} workflow is not configured for ${project.id}`)
@@ -21,13 +26,20 @@ export async function startRepositoryWorkflow(env: Env, token: string, project: 
     if (existing) return existing
   }
   const now = new Date().toISOString()
+  const taskId = operationId ? await deterministicTaskId(project.id, operationId, kind, workflow, expectedHead!) : crypto.randomUUID()
   const task: TaskRecord = {
-    task_id: crypto.randomUUID(), kind, project_id: project.id,
+    task_id: taskId, kind, project_id: project.id,
     ...(operationId ? { operation_id: operationId, expected_head_sha: expectedHead } : {}),
     repository: { owner: project.owner, repo: project.repo, full_name: `${project.owner}/${project.repo}` },
     branch, workflow, status: 'queued', created_at: now, updated_at: now,
   }
-  await createTask(env, task)
+  try { await createTask(env, task) } catch (error) {
+    if (!operationId) throw error
+    const existing = await listTasks(env, { projectId: project.id, operationId, kind, limit: 100 })
+    const same = existing.items.find(item => item.task_id === taskId && item.expected_head_sha === expectedHead)
+    if (!same) throw error
+    return same
+  }
   try {
     await dispatchWorkflow(token, project.owner, project.repo, workflow, branch)
     return task
