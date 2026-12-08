@@ -128,3 +128,7 @@ export async function updateTask(env: Env, taskId: string, update: Partial<TaskR
     body: JSON.stringify(update),
   })
 }
+
+export function previewRunStore(env: Env, jobId: string, init: RequestInit = {}): Promise<Response> {
+  return stub(env).fetch('https://approval-store/preview-runs/'+encodeURIComponent(jobId), {...init,headers:{'Content-Type':'application/json'}})
+}

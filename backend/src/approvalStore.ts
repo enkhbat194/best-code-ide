@@ -1,3 +1,4 @@
+import { applyPreviewCommand, previewId, type PreviewJob } from '../../shared/previewEvidence'
 import { applyExecutionCommand, type ExecutionCommand, type MissionExecutionState } from './missionExecutionService'
 
 export type ApprovalStatus =
@@ -241,6 +242,29 @@ export class ApprovalStore {
   async fetch(request: Request): Promise<Response> {
     const url = new URL(request.url)
     const segments = url.pathname.split('/').filter(Boolean)
+
+    if (segments[0] === 'preview-runs' && segments.length === 2) {
+      const jobId=segments[1]
+      if (!previewId(jobId)) return json({error:'INVALID_PREVIEW_ID'},400)
+      const key='preview-run:'+jobId
+      if (request.method==='GET') {
+        const job=await this.state.storage.get<PreviewJob>(key)
+        return job ? json(job) : json({error:'PREVIEW_NOT_FOUND'},404)
+      }
+      if (request.method==='POST') {
+        const input=await request.json().catch(()=>null)
+        try {
+          const job=await this.state.storage.transaction(async tx=>{
+            const current=await tx.get<PreviewJob>(key) ?? null
+            const next=applyPreviewCommand(current,jobId,input,Date.now())
+            await tx.put(key,next)
+            return next
+          })
+          return json(job)
+        } catch (error) { return json({error:error instanceof Error ? error.message : 'PREVIEW_COMMAND_FAILED'},409) }
+      }
+      return json({error:'METHOD_NOT_ALLOWED'},405)
+    }
 
     if (segments[0] === 'mission-executions' && segments[1]) {
       const missionId = segments[1]

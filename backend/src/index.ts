@@ -40,6 +40,7 @@ import { handleSubscriptionCredentialApi } from './subscriptionCredentialApi'
 import { handleBoundedWriteCredentialApi } from './boundedWriteCredentialApi'
 import type { RequestPrincipal } from './subscriptionCredentialTypes'
 import { handleTasks } from './tasks'
+import { handlePreviewRuns } from './previewRuns'
 import { handleWorkspaceExport } from './workspace'
 import { CORS_HEADERS, jsonError, jsonResponse, resolveSecret, withCors } from './utils'
 import type { Env } from './types'
@@ -210,6 +211,9 @@ export default {
 
     const maintenanceResponse = await handleMaintenance(req, env, url)
     if (maintenanceResponse) return maintenanceResponse
+
+    const previewRunResponse = await handlePreviewRuns(req, env, url)
+    if (previewRunResponse) return previewRunResponse
 
     const taskResponse = await handleTasks(req, env, url)
     if (taskResponse) return taskResponse
