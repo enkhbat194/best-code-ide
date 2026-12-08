@@ -4,6 +4,12 @@ import { createPreviewSession, getLastPreviewJob } from '../src/lib/autonomousPr
 import { useSettingsStore } from '../src/store/settingsStore.ts'
 import { writeFile } from '../src/lib/fs.ts'
 import { applyPreviewCommand } from '../../shared/previewEvidence.ts'
+import { requestAgentTurn } from '../src/lib/agentRequest.ts'
+import { createElement } from 'react'
+import { createRoot } from 'react-dom/client'
+import { ChatMarkdown } from '../src/components/chat/ChatMarkdown.tsx'
+import { ChatView } from '../src/components/chat/ChatView.tsx'
+import { useChatStore } from '../src/store/chatStore.ts'
 const jobs=new Map()
 const nativeFetch=window.fetch.bind(window)
 window.fetch=async(input,init)=>{
@@ -41,6 +47,48 @@ try{
   await writeFile('/main.js','fetch("https://example.invalid/blocked").catch(()=>{});')
   const blocked=JSON.parse(await createPreviewSession()(args))
   check(blocked.outcome==='runtime_error'&&blocked.diagnostics.some(x=>x.includes('Preview policy blocked')),'External connection blocked by CSP and reported')
+  const priorFetch=window.fetch
+  let requests=0, emitted='', stages=[]
+  window.fetch=async()=>{
+    requests++
+    if(requests===1)throw new TypeError('Load failed')
+    return new Response('data: '+JSON.stringify({choices:[{delta:{content:'OK'},finish_reason:'stop'}]})+'\n\ndata: [DONE]\n\n',{headers:{'Content-Type':'text/event-stream'}})
+  }
+  const opts={url:location.origin+'/api/llm',token:'fixture',payload:{},retry:true,retryDelayMs:0,onStage:s=>stages.push(s),onDelta:d=>emitted+=d}
+  await requestAgentTurn(opts)
+  check(requests===2&&emitted==='OK'&&stages.includes('retrying'),'Transient provider failure retries before tool execution')
+  requests=0;emitted=''
+  window.fetch=async()=>{requests++;return new Response('data: '+JSON.stringify({choices:[{delta:{content:'partial'}}]})+'\n\n')}
+  let rejected=false;try{await requestAgentTurn(opts)}catch{rejected=true}
+  check(rejected&&requests===1&&emitted==='partial','Partial visible answer never silently replayed')
+  requests=0;window.fetch=async()=>{requests++;return new Response('',{status:403})}
+  rejected=false;try{await requestAgentTurn(opts)}catch{rejected=true}
+  check(rejected&&requests===1,'Authorization failure is not retried')
+  const host=document.createElement('div');document.body.append(host)
+  const root=createRoot(host)
+  const tick=()=>new Promise(r=>setTimeout(r,50))
+  root.render(createElement(ChatMarkdown,{text:'### Heading\n**bold**\n| A | B |\n|---|---|\n| 1 | 2 |\n```js\nconst x=1;\n```\n<img src=x onerror=alert(1)>'}))
+  await tick()
+  check(host.querySelector('h3')?.textContent==='Heading'&&host.querySelector('strong')?.textContent==='bold'&&host.querySelector('tbody td')?.textContent==='1'&&host.querySelector('pre code')?.textContent==='const x=1;'&&!host.querySelector('img'),'Markdown renders actual heading/table/code and inert HTML')
+  useChatStore.setState({messages:[],recovery:null,error:null,isSending:false})
+  let resolveModel
+  window.fetch=async(input,init)=>new Promise(resolve=>{resolveModel=resolve})
+  root.render(createElement(ChatView))
+  await tick()
+  const field=host.querySelector('textarea')
+  Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(field,'Calculator smoke')
+  field.dispatchEvent(new Event('input',{bubbles:true}))
+  await tick()
+  const send=host.querySelector('button[aria-label="Message илгээх"]')
+  check(send&&!send.disabled,'Composer accepts input')
+  send.click()
+  await tick()
+  check(field.value===''&&useChatStore.getState().isSending&&host.textContent.includes('Calculator smoke')&&host.querySelector('[role="status"]'),'Composer clears while response still pending; progress visible')
+  resolveModel(new Response('data: '+JSON.stringify({choices:[{delta:{content:'Гүйцэтгэсэн'},finish_reason:'stop'}]})+'\n\ndata: [DONE]\n\n',{headers:{'Content-Type':'text/event-stream'}}))
+  await tick();await tick()
+  check(!useChatStore.getState().isSending&&useChatStore.getState().recovery===null,'Completed model response clears recovery marker')
+  root.unmount();host.remove()
+  window.fetch=priorFetch
   window.previewSmokeResult={passed:true,checks}
 }catch(e){window.previewSmokeResult={passed:false,checks,error:String(e)}}
 document.getElementById('result').textContent=JSON.stringify(window.previewSmokeResult)

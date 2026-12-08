@@ -8,8 +8,11 @@ const localAgentSource = await readFile(
   'utf8',
 )
 
+const requestSource = await readFile(new URL('../../frontend/src/lib/agentRequest.ts', import.meta.url), 'utf8')
+
 test('assistant tool calls preserve the provider-required function type across agent rounds', async () => {
-  assert.match(localAgentSource, /await readAiStream\(res\.body/)
+  assert.match(localAgentSource, /await requestAgentTurn\(/)
+  assert.match(requestSource, /await readAiStream\(response\.body/)
   const events = [
     {choices:[{delta:{tool_calls:[{index:0,id:'call_1',function:{name:'read_file',arguments:'{"path":"README.md"}'}}]}}]},
     {choices:[{delta:{},finish_reason:'tool_calls'}]},
