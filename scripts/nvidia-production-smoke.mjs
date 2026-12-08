@@ -1,18 +1,32 @@
 // One bounded production smoke. No raw inference output, secrets, or actual external tools.
-import assert from 'node:assert/strict'
 import { writeFile, mkdir } from 'node:fs/promises'
 const base = 'https://best-code-ide.enkhbat194.workers.dev'
 const token = process.env.BESTCODE_AUTH_TOKEN
 const evidence = { sha: process.env.GITHUB_SHA, passed: false, checks: [] }
+let stage = 'initialization'
 const check = (name, condition) => {
+  stage = name
   if (!condition) throw new Error(name)
   evidence.checks.push(name)
 }
 async function call(path, body, auth=true) {
-  return fetch(base+path, {method: body ? 'POST' : 'GET',
+  stage = path === '/api/llm/providers' ? 'provider metadata request' : 'inference request'
+  const response = await fetch(base+path, {method: body ? 'POST' : 'GET',
     headers: {...(auth ? {Authorization:'Bearer '+token}:{}), ...(body ? {'Content-Type':'application/json'}:{})},
     ...(body ? {body:JSON.stringify(body)}:{}),
     signal:AbortSignal.timeout(125000), redirect:'error'})
+  if (!response.ok && auth && body?.provider === 'nvidia') {
+    evidence.http_status = response.status
+    // Extract only an allowlisted error identifier and numeric upstream status.
+    // Never record response bodies or arbitrary error messages.
+    const error = await response.clone().json().catch(()=>null)
+    const message = typeof error?.error === 'string' ? error.error : ''
+    const code = /^(AI_PROVIDER_ERROR|AI_PROVIDER_UNREACHABLE|AI_PROVIDER_NOT_CONFIGURED|AI_PROVIDER_INVALID_RESPONSE|AI_PROVIDER_INVALID_STREAM)\b/.exec(message)
+    if (code) evidence.provider_error = code[1]
+    const upstream = /^AI_PROVIDER_ERROR: nvidia HTTP (\d{3}); no automatic fallback$/.exec(message)
+    if (upstream) evidence.upstream_status = Number(upstream[1])
+  }
+  return response
 }
 const message = {role:'user',content:'Reply with exactly OK.'}
 const model = {provider:'nvidia',allow_paid:false}
@@ -49,6 +63,7 @@ try {
 } catch {
   // Do not print errors that could contain provider response data.
   evidence.failure='smoke stopped after '+evidence.checks.length+' successful checks'
+  evidence.failed_stage=stage
   process.exitCode=1
 } finally {
   await mkdir('artifacts',{recursive:true})

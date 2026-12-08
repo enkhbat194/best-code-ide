@@ -59,17 +59,20 @@ export async function requestAi(
     ...(id === 'nvidia' ? {
       temperature: 1,
       top_p: 0.95,
-      chat_template_kwargs: { enable_thinking: false, force_nonempty_content: true },
+      chat_template_kwargs: input.tools?.length
+        ? { enable_thinking: true, force_nonempty_content: true }
+        : { enable_thinking: false },
     } : {}),
   }
   let response: Response
   try {
     response = await fetch(config.endpoint, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key },
+      headers: { 'Content-Type': 'application/json', Accept: input.stream ? 'text/event-stream' : 'application/json', Authorization: 'Bearer ' + key },
       body: JSON.stringify(payload),
       signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(120_000)]) : AbortSignal.timeout(120_000),
-      redirect: 'error',
+      // Do not forward credentials across redirects. Manual is supported by older Workers runtimes.
+      redirect: 'manual',
     })
   } catch {
     throw new AiProviderError(502, 'AI_PROVIDER_UNREACHABLE: ' + id)
