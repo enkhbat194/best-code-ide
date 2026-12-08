@@ -8,6 +8,7 @@ class Storage {
   values = new Map()
   async get(key) { return this.values.get(key) }
   async put(key,value) { this.values.set(key,structuredClone(value)) }
+  async transaction(fn) { return fn(this) }
   async list(opts={}) { return new Map([...this.values].filter(([key])=>key.startsWith(opts.prefix??''))) }
 }
 test('batch is owner-only and never exposed to subscription credentials',()=>{
@@ -70,4 +71,14 @@ test('single-file batch is immutable and cannot be silently amended',async()=>{
   await storage.put('operation:'+id,{operation_id:id,status:'pending_approval',immutable_review:true,expires_at:'2099-01-01T00:00:00Z',changes:[{action:'create',path:'docs/test.md'}]})
   const response=await store.fetch(new Request('https://approval-store/operations/'+id+'/amend',{method:'POST',body:'{}'}))
   assert.equal(response.status,409)
+})
+
+test('legacy single-file approval requires reviewed version and rejects spoofed actor',async()=>{
+  const storage=new Storage(),store=new ApprovalStore({storage})
+  const id='11111111-1111-1111-1111-111111111112',version='2026-12-08T00:00:00.000Z'
+  await storage.put('operation:'+id,{operation_id:id,status:'pending_approval',updated_at:version,expires_at:'2099-01-01T00:00:00Z',changes:[{action:'create',path:'docs/test.md',diff:'+test'}]})
+  const decide=body=>store.fetch(new Request('https://approval-store/operations/'+id+'/decision',{method:'POST',body:JSON.stringify({decision:'approved',actor:'spoofed',...body})}))
+  assert.equal((await decide({})).status,409)
+  assert.equal((await decide({expected_review_version:'stale'})).status,409)
+  const res=await decide({expected_review_version:version}); assert.equal(res.status,200);assert.equal((await res.json()).decision_actor,'pwa-owner')
 })

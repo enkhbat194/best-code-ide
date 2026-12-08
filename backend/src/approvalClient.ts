@@ -29,7 +29,7 @@ export async function getApproval(env: Env, operationId: string): Promise<Approv
 export async function amendApproval(
   env: Env,
   operationId: string,
-  input: { proposed_content: string; proposed_sha256: string; diff: string },
+  input: { proposed_content: string; proposed_sha256: string; diff: string; expected_review_version: string },
 ): Promise<ApprovalOperation> {
   return request<ApprovalOperation>(env, `/operations/${encodeURIComponent(operationId)}/amend`, {
     method: 'POST',

@@ -467,6 +467,7 @@ export class ApprovalStore {
           proposed_content?: string
           proposed_sha256?: string
           diff?: string
+          expected_review_version?: string
         } | null
         if (
           typeof body?.proposed_content !== 'string' ||
@@ -475,28 +476,30 @@ export class ApprovalStore {
           !/^[a-f0-9]{64}$/.test(body.proposed_sha256) ||
           typeof body.diff !== 'string' ||
           !body.diff ||
-          body.diff.length > 1_000_000
+          body.diff.length > 100_000 || typeof body.expected_review_version !== 'string'
         ) {
           return json({ error: 'A bounded amended content, SHA-256, and diff are required' }, 400)
         }
         if (await sha256Hex(body.proposed_content) !== body.proposed_sha256) {
           return json({ error: 'Amended proposed content hash mismatch' }, 409)
         }
-        const current = operation.changes[0]
-        if (current.proposed_sha256 === body.proposed_sha256) return json(operation)
-        const now = new Date().toISOString()
-        const updated: ApprovalOperation = {
-          ...operation,
-          updated_at: now,
-          changes: [{
-            ...current,
-            proposed_content: body.proposed_content,
-            proposed_sha256: body.proposed_sha256,
-            diff: body.diff,
-          }],
-        }
-        await this.state.storage.put(operationKey(operationId), updated)
-        return json(updated)
+        const proposedContent = body.proposed_content
+        const proposedHash = body.proposed_sha256
+        const diff = body.diff
+        return this.state.storage.transaction(async tx => {
+          const latest = await tx.get<ApprovalOperation>(operationKey(operationId))
+          if (!latest || latest.status !== 'pending_approval' || isExpired(latest) || latest.immutable_review || latest.updated_at !== body.expected_review_version) return json({error:'Review version conflict: refresh and stage again'},409)
+          if (latest.changes.length !== 1 || latest.changes[0].action === 'delete') return json({error:'Invalid amend scope'},409)
+          const current = latest.changes[0]
+          if (current.proposed_sha256 === proposedHash) return json(latest)
+          const now = new Date(Math.max(Date.now(), Date.parse(latest.updated_at) + 1)).toISOString()
+          const updated: ApprovalOperation = {
+            ...latest, updated_at: now,
+            changes: [{...current, proposed_content: proposedContent, proposed_sha256: proposedHash, diff}],
+          }
+          await tx.put(operationKey(operationId), updated)
+          return json(updated)
+        })
       }
 
       if (request.method === 'POST' && segments[2] === 'decision') {
@@ -504,7 +507,7 @@ export class ApprovalStore {
         if (!body || (body.decision !== 'approved' && body.decision !== 'rejected')) {
           return json({ error: 'decision must be approved or rejected' }, 400)
         }
-        const actor = cleanString(body.actor, 80) ?? 'bestcode-user'
+        const actor = 'pwa-owner' // owner-authenticated shared credential; not a caller-supplied identity
         const suppliedKey = typeof body.idempotency_key === 'string'
           ? body.idempotency_key.trim()
           : undefined
@@ -514,29 +517,29 @@ export class ApprovalStore {
         // Legacy clients are assigned a deterministic key so a cached PWA cannot
         // accidentally create a second transition during a rolling deployment.
         const idempotencyKey = suppliedKey ?? `legacy:${operationId}:${body.decision}`
-        if (operation.status !== 'pending_approval') {
-          if (
-            operation.decision === body.decision &&
-            operation.decision_idempotency_key === idempotencyKey
-          ) {
-            return json(operation)
+        return this.state.storage.transaction(async tx => {
+          const latest = await tx.get<ApprovalOperation>(operationKey(operationId))
+          if (!latest) return json({error:'Operation not found'},404)
+          if (isExpired(latest)) {
+            const now = new Date().toISOString()
+            const expired = {...latest, status:'expired' as const, updated_at:now, expired_at:now}
+            await tx.put(operationKey(operationId), expired)
+            return json({error:'Operation expired',operation:expired},409)
           }
-          return json({ error: `Operation cannot be decided from status ${operation.status}`, operation }, 409)
-        }
-        if (body.decision === 'approved' && operation.immutable_review && body.expected_review_version !== operation.updated_at) return json({error:'Review version conflict: refresh and inspect the exact changes'},409)
-        if (body.decision === 'approved' && operation.immutable_review && operation.changes.some(change=>change.diff.length>100_000)) return json({error:'Review diff exceeds visible limit'},409)
-        const now = new Date().toISOString()
-        const updated: ApprovalOperation = {
-          ...operation,
-          status: body.decision,
-          updated_at: now,
-          decided_at: now,
-          decision: body.decision,
-          decision_actor: actor,
-          decision_idempotency_key: idempotencyKey,
-        }
-        await this.state.storage.put(operationKey(operationId), updated)
-        return json(updated)
+          if (latest.status !== 'pending_approval') {
+            if (latest.decision === body.decision && latest.decision_idempotency_key === idempotencyKey) return json(latest)
+            return json({error:`Operation cannot be decided from status ${latest.status}`,operation:latest},409)
+          }
+          if (body.decision === 'approved' && body.expected_review_version !== latest.updated_at) return json({error:'Review version conflict: refresh and inspect the exact changes'},409)
+          if (body.decision === 'approved' && latest.changes.some(change=>change.diff.length>100_000)) return json({error:'Review diff exceeds visible limit'},409)
+          const now = new Date(Math.max(Date.now(), Date.parse(latest.updated_at) + 1)).toISOString()
+          const updated: ApprovalOperation = {
+            ...latest, status:body.decision, updated_at:now, decided_at:now,
+            decision:body.decision, decision_actor:actor, decision_idempotency_key:idempotencyKey,
+          }
+          await tx.put(operationKey(operationId), updated)
+          return json(updated)
+        })
       }
 
       if (request.method === 'POST' && segments[2] === 'supersede') {

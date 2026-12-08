@@ -89,7 +89,7 @@ export async function handleApprovals(req: Request, env: Env, url: URL): Promise
         env,
         operationId,
         body.decision,
-        body.actor?.trim() || 'bestcode-user',
+        'pwa-owner',
         body.idempotency_key,
         body.expected_review_version,
       )
@@ -101,7 +101,7 @@ export async function handleApprovals(req: Request, env: Env, url: URL): Promise
     }
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error)
-    const status = /not found/i.test(message) ? 404 : /cannot be/i.test(message) ? 409 : 502
+    const status = /not found/i.test(message) ? 404 : /cannot be|review version conflict|review diff exceeds|expired/i.test(message) ? 409 : 502
     return jsonError(message, status)
   }
 

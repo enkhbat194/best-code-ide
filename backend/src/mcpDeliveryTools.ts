@@ -429,6 +429,7 @@ export async function executeDeliveryMcpTool(
       assertExpectedBranch(operation, args.expected_branch)
       if (operation.status !== 'pushed') throw new Error(`Operation must be pushed; current status is ${operation.status}`)
       assertWorkingBranch(operation.branch)
+      if (args.draft === false) throw new Error('DRAFT_REQUIRED: automated delivery only creates draft PRs')
       await verifyApprovedWorkflow(env, token, project, operation)
       const base = typeof args.base === 'string' && args.base.trim() ? args.base.trim() : project.defaultBranch
       const result = await agentGit.createPullRequest(token, project.owner, project.repo, {
@@ -436,7 +437,7 @@ export async function executeDeliveryMcpTool(
         head: operation.branch,
         base,
         body: typeof args.body === 'string' ? args.body : operation.summary,
-        draft: args.draft !== false,
+        draft: true,
       })
       const updated = await markPullRequest(env, operation.operation_id, { number: result.number, url: result.url })
       return finish({

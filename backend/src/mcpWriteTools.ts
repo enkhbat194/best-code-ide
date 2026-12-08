@@ -436,6 +436,7 @@ async function stageOperation(
   const operationId = crypto.randomUUID()
   const now = new Date()
   const changes = Array.isArray(change) ? change : [change]
+  if (changes.some(item=>item.diff.length>100_000)) throw new Error('INVALID_ARGUMENT: diff exceeds complete owner review limit')
   if (typeof args.expected_branch_head_sha === 'string' && branchContext.sha !== args.expected_branch_head_sha) throw new Error('CONTEXT_CONFLICT: branch changed during staging')
   const reasons = [...new Set(changes.flatMap(item => riskForPath(item.path, item.action).reasons))]
   const risk = { risk: (reasons.length ? 'high' : 'normal') as RiskLevel, reasons }
@@ -746,6 +747,7 @@ export async function executeSafeWriteMcpTool(
         if (applied.content === staged.proposed_content) throw new Error('INVALID_ARGUMENT: patch produces no content change')
         const proposedSha256 = await sha256Hex(applied.content)
         const updated = await amendApproval(env, operation.operation_id, {
+          expected_review_version: operation.updated_at,
           proposed_content: applied.content,
           proposed_sha256: proposedSha256,
           diff: createUnifiedDiff(path, staged.base_content, applied.content),

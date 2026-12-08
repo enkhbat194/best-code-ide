@@ -452,7 +452,7 @@ Change set нь file count-оос гадна path class, dependency, secret acce
 | BC-R16 | Policy татгалзалт rule ID, шалтгаан, safe next action-тай байна. |
 | BC-R17 | Approval TTL дуусвал exact operation-ийг дахин stage хийнэ. |
 | BC-R18 | Нэг mutable task нэг active lease-тэй байна. |
-| BC-R19 | `core/critical` change independent review эсвэл explicit owner waiver-тай. |
+| BC-R19 | Solo Owner Mode: `core/critical` change-ийг код бичсэн AI-аас тусдаа AI яг тухайн commit дээр аудитлана. Шийдээгүй Critical/High олдворгүй, шаардлагатай CI PASS, эзэмшигч exact SHA-д эцсийн зөвшөөрөл өгсний дараа merge хийнэ. Шинэ commit бүрд аудит, CI, owner approval дахин шаардана. AI өөрөө зөвшөөрөхгүй; өөр хүн урихгүй. |
 | BC-R20 | Release бүр previous-good state ба tested rollback path-тай. |
 | BC-R21 | Blast-radius limit хэтэрсэн change set-ийг хуваана. |
 | BC-R22 | Machine evidence-ийг зөвхөн trusted executor бичнэ; AI prose evidence биш. |
