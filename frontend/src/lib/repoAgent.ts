@@ -398,7 +398,7 @@ export async function runAgentRepoAction(name: AgentRepoAction, args: Record<str
     safeArgs.summary = typeof args.summary === 'string' ? args.summary.slice(0, 500) : 'Review this proposed patch before delivery.'
   }
   const response = await actionRequest<unknown>(name, safeArgs)
-  if (name === 'repository_create_branch' && response.branch === safeArgs.name) {
+  if (name === 'repository_create_branch' && typeof response.branch === 'string' && response.branch === safeArgs.name) {
     const current = useSettingsStore.getState()
     if (current.owner === owner && current.repo === repo && current.branch === branch) current.setBranch(response.branch)
   }
