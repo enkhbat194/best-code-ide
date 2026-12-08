@@ -19,6 +19,10 @@ function audit(dir,stage){
 }
 for(const dir of ['backend','frontend']){
   audit(dir,'before')
+  if(dir==='backend'){
+    const upgrade=npm(dir,['install','--save-dev','--save-exact','--package-lock-only','--ignore-scripts','wrangler@4.171.1'])
+    if(upgrade.status!==0)throw Error('Wrangler candidate resolution failed')
+  }
   const fix=npm(dir,['audit','fix','--package-lock-only','--ignore-scripts','--json'])
   console.log('FIX_EXIT '+dir+' '+fix.status)
   if(fix.error)throw fix.error
