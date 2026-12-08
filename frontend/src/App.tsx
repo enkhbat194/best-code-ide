@@ -14,9 +14,6 @@ function App() {
   const [tab, setTab] = useState<Tab>('chat')
 
   // Never replace a user's workspace automatically during startup or upgrade.
-  return () => { cancelled = true }
-  }, [])
-
   return (
     <>
       {tab === 'chat' && <MissionWorkspace />}
