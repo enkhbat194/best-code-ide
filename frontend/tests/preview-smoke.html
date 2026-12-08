@@ -1,0 +1,47 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Isolated preview smoke</title></head><body><pre id="result">RUNNING</pre>
+<script type="module">
+import { createPreviewSession, getLastPreviewJob } from '../src/lib/autonomousPreview.ts'
+import { useSettingsStore } from '../src/store/settingsStore.ts'
+import { writeFile } from '../src/lib/fs.ts'
+import { applyPreviewCommand } from '../../shared/previewEvidence.ts'
+const jobs=new Map()
+const nativeFetch=window.fetch.bind(window)
+window.fetch=async(input,init)=>{
+  const url=new URL(typeof input==='string'?input:input.url,location.href)
+  if(!url.pathname.startsWith('/api/preview-runs/'))return nativeFetch(input,init)
+  const id=url.pathname.split('/').at(-1)
+  try {
+    if(init?.method==='POST')jobs.set(id,applyPreviewCommand(jobs.get(id)??null,id,JSON.parse(init.body),Date.now()))
+    if(!jobs.has(id))return Response.json({error:'not found'},{status:404})
+    return Response.json(jobs.get(id))
+  }catch(e){return Response.json({error:e.message},{status:409})}
+}
+window.confirm=()=>true
+useSettingsStore.setState({backendUrl:location.origin,authToken:'browser-test-fixture',aiProvider:'nvidia'})
+const checks=[]
+function check(value,message){if(!value)throw Error(message);checks.push(message)}
+try{
+  const args={entry:'/index.html',files:['/index.html','/style.css','/main.js']}
+  await writeFile('/index.html','<!doctype html><html><head><link rel="stylesheet" href="./style.css"></head><body><div id="app">Preview</div><script src="./main.js"><\/script></body></html>')
+  await writeFile('/style.css','#app{color:green}')
+  await writeFile('/main.js','throw new Error("intentional preview smoke error")')
+  const run=createPreviewSession()
+  const first=JSON.parse(await run(args))
+  check(first.outcome==='runtime_error','Real browser reports runtime error')
+  check(first.diagnostics.some(x=>x.includes('intentional preview smoke error')),'Error message returned')
+  check(first.attempt===1,'First checkpoint')
+  await writeFile('/main.js','document.getElementById("app").textContent="Repaired"; if(getComputedStyle(document.getElementById("app")).color!=="rgb(0, 128, 0)")throw new Error("CSS not loaded");')
+  const second=JSON.parse(await run(args))
+  check(second.outcome==='observed'&&second.errors===0,'Repaired local JS and CSS observed without errors')
+  check(second.job_id===first.job_id&&second.attempt===2,'Same durable job, second attempt')
+  const saved=await getLastPreviewJob()
+  check(saved.attempts.length===2&&saved.attempts[0].outcome==='runtime_error'&&saved.attempts[1].outcome==='observed','Checkpoint readback')
+  let stopped=false;try{await run(args)}catch{stopped=true}
+  check(stopped,'Successful session stops')
+  await writeFile('/main.js','fetch("https://example.invalid/blocked").catch(()=>{});')
+  const blocked=JSON.parse(await createPreviewSession()(args))
+  check(blocked.outcome==='runtime_error'&&blocked.diagnostics.some(x=>x.includes('Preview policy blocked')),'External connection blocked by CSP and reported')
+  window.previewSmokeResult={passed:true,checks}
+}catch(e){window.previewSmokeResult={passed:false,checks,error:String(e)}}
+document.getElementById('result').textContent=JSON.stringify(window.previewSmokeResult)
+</script></body></html>

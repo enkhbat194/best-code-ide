@@ -34,7 +34,7 @@ export function applyPreviewCommand(current: PreviewJob | null, jobId: string, i
     job.updated_at=now
     return job
   }
-  if (c.command !== 'finish' || Object.keys(c).some(k=>!['command','attempt_id','outcome','errors','warnings'].includes(k)) || !outcomes.has(String(c.outcome)) || !count(c.errors) || !count(c.warnings)) throw Error('INVALID_PREVIEW_RESULT')
+  if (c.command !== 'finish' || Object.keys(c).some(k=>!['command','attempt_id','outcome','errors','warnings'].includes(k)) || (typeof c.outcome !== 'string' || !outcomes.has(c.outcome)) || !count(c.errors) || !count(c.warnings)) throw Error('INVALID_PREVIEW_RESULT')
   if (!current) throw Error('PREVIEW_NOT_FOUND')
   const job=structuredClone(current)
   const last=job.attempts.at(-1)
@@ -55,6 +55,6 @@ export function parsePreviewMessage(value: unknown, runId?: string): PreviewLine
   if (!value || typeof value !== 'object' || Array.isArray(value)) return null
   const data = value as Record<string,unknown>
   if (data.source !== 'codeide-preview' || (runId !== undefined && data.run_id !== runId)) return null
-  if (!['log','info','warn','error','ready'].includes(String(data.level)) || typeof data.text !== 'string') return null
+  if ((typeof data.level !== 'string' || !['log','info','warn','error','ready'].includes(data.level)) || typeof data.text !== 'string') return null
   return { level:data.level as PreviewLine['level'], text:data.text.slice(0,1000) }
 }

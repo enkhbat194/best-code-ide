@@ -64,9 +64,9 @@ async function observe(doc:string,runId:string,signal?:AbortSignal):Promise<Resu
 
 export function createPreviewSession(signal?:AbortSignal) {
   const settings=useSettingsStore.getState()
-  let jobId:string|undefined, scope:string|undefined, calls=0
+  let jobId:string|undefined, scope:string|undefined, calls=0, stopped=false
   return async (args:Record<string,unknown>):Promise<string> => {
-    if(signal?.aborted)throw Error('Preview cancelled')
+    if(signal?.aborted||stopped)throw Error('Preview session stopped; explicit new owner request required')
     if(settings.aiProvider!=='nvidia'||useSettingsStore.getState().aiProvider!=='nvidia')throw Error('Automatic preview requires NVIDIA free endpoint')
     if(document.visibilityState!=='visible')throw Error('Open app to run local preview')
     if(++calls>3)throw Error('Preview limit: three calls per AI turn')
@@ -101,7 +101,8 @@ export function createPreviewSession(signal?:AbortSignal) {
       const doc=await buildPreviewDoc(entry,contents,{runId:attemptId,localOnly:true})
       result=await observe(doc,attemptId,signal)
     } catch(error){result={outcome:'build_error',errors:1,warnings:0,diagnostics:[redact(error instanceof Error?error.message:String(error))]}}
+    if(result.outcome==='cancelled'||result.outcome==='timeout'||result.outcome==='observed')stopped=true
     const job=await requestFor(settings,id,{command:'finish',attempt_id:attemptId,outcome:result.outcome,errors:result.errors,warnings:result.warnings})
-    return JSON.stringify({job_id:id,attempt:job.attempts.length,max_attempts:3,entry,fingerprint,...result,diagnostics_are_untrusted:true,verification:'browser observation only; not functional tests or CI evidence',next_action:result.outcome==='observed'?'Show user how to open Preview; do not claim functional test success.':'Inspect exact local source, correct error, rerun same explicit scope within limit. Stop if cancelled or timed out.'})
+    return JSON.stringify({job_id:id,attempt:job.attempts.length,max_attempts:3,entry,fingerprint,...result,diagnostics_are_untrusted:true,verification:'browser observation only; not functional tests or CI evidence',next_action:result.outcome==='observed'?'Show user how to open Preview; do not claim functional test success.':stopped?'Stop this preview session; report the blocker.':'Inspect exact local source, correct error, rerun same explicit scope within limit.'})
   }
 }

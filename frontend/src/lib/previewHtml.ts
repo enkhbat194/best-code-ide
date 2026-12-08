@@ -19,7 +19,8 @@ function consoleBridge(runId?: string): string { return `
       const orig = console[level]
       console[level] = (...args) => { send(level, args); orig.apply(console, args) }
     })
-    window.addEventListener('error', (e) => send('error', [e.message + ' (' + e.filename + ':' + e.lineno + ')']))
+    window.addEventListener('error', (e) => send('error', [e.message ? e.message + ' (line ' + e.lineno + ')' : 'Resource load error']), true)
+    window.addEventListener('securitypolicyviolation', (e) => send('error', ['Preview policy blocked: ' + e.violatedDirective]))
     window.addEventListener('unhandledrejection', (e) => send('error', ['Unhandled rejection: ' + e.reason]))
     window.addEventListener('load', () => send('ready', ['document load observed']), {once:true})
   })()
