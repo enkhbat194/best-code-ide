@@ -241,12 +241,17 @@ export async function runLocalAgent(
   onEvent: (event: AgentEvent) => void,
   signal?: AbortSignal,
 ): Promise<void> {
-  const { backendUrl, authToken } = useSettingsStore.getState()
+  const { backendUrl, authToken, aiProvider } = useSettingsStore.getState()
   if (!backendUrl || !authToken) {
     onEvent({ type: 'error', message: 'Settings tab-с backend URL болон token-оо тохируулна уу.' })
     return
   }
 
+  const allowPaid = aiProvider === 'deepseek' && window.confirm('DeepSeek API төлбөртэй байж болно. Энэ даалгаварт ашиглахыг зөвшөөрөх үү?')
+  if (aiProvider === 'deepseek' && !allowPaid) {
+    onEvent({ type: 'error', message: 'Төлбөртэй AI ашиглах зөвшөөрөл өгөөгүй.' })
+    return
+  }
   const messages: LoopMessage[] = [{ role: 'system', content: systemPrompt() }, ...await providerHistory(history)]
 
   for (let iteration = 0; iteration < MAX_ITERATIONS; iteration++) {
@@ -254,7 +259,7 @@ export async function runLocalAgent(
     const res = await fetch(`${backendUrl}/api/llm`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${authToken}` },
-      body: JSON.stringify({ messages, tools: TOOL_SCHEMAS, stream: true }),
+      body: JSON.stringify({ messages, tools: TOOL_SCHEMAS, stream: true, provider: aiProvider, allow_paid: allowPaid }),
       signal,
     })
     if (!res.ok || !res.body) {
@@ -306,7 +311,7 @@ interface StreamToolAcc {
 }
 
 /**
- * Reads a DeepSeek SSE stream, emitting content deltas live via onDelta while
+ * Reads an OpenAI-compatible SSE stream, emitting content deltas live via onDelta while
  * assembling the final assistant message (content + any tool calls).
  */
 async function readAssistantStream(

@@ -4,6 +4,8 @@ export interface WorkersAiBinding {
 
 export interface Env {
   DEEPSEEK_API_KEY?: string
+  NVIDIA_API_KEY?: string
+  ALLOW_PAID_AI?: string
   GITHUB_TOKEN: string
   AUTH_TOKEN: string
   PROJECTS_JSON?: string

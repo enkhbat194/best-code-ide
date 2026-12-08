@@ -8,7 +8,9 @@ compatibility_date = "2024-11-01"
 #   PROJECTS_JSON             Project registry with optional workflows, previewUrl, and memoryPaths
 #   MCP_ALLOWED_ORIGINS       Optional comma-separated trusted browser origins
 #   CORS_ALLOWED_ORIGINS      Optional comma-separated browser origin allowlist
-#   DEEPSEEK_API_KEY          Optional legacy in-app text agent key; not used for image processing
+#   NVIDIA_API_KEY            NVIDIA Build trial API key, server-side only
+#   DEEPSEEK_API_KEY          Optional DeepSeek text agent key, server-side only
+#   ALLOW_PAID_AI              Set true only after explicit owner approval; defaults to disabled
 #   ENABLE_LEGACY_AGENT       Optional; set true only to restore /api/chat
 #   ENABLE_LEGACY_REST_WRITES Optional; set true only to restore direct legacy REST writes
 #   MAX_*_REQUEST_BYTES       Optional per-route request envelope overrides

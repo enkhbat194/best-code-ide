@@ -1,7 +1,11 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 
+export type AiProvider = 'nvidia' | 'deepseek'
+
 interface SettingsState {
+  aiProvider: AiProvider
+  setAiProvider: (v: AiProvider) => void
   backendUrl: string
   authToken: string
   owner: string
@@ -18,6 +22,8 @@ interface SettingsState {
 export const useSettingsStore = create<SettingsState>()(
   persist(
     (set, get) => ({
+      aiProvider: 'nvidia',
+      setAiProvider: (v) => set({ aiProvider: v }),
       backendUrl: '',
       authToken: '',
       owner: '',

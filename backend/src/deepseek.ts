@@ -1,4 +1,5 @@
-import type { ChatCompletionMessage, Role, ToolCall } from './types'
+import type { ChatCompletionMessage, Env, Role, ToolCall } from './types'
+import { requestAi } from './aiProvider'
 import { toolSchemas } from './tools'
 
 interface StreamCallbacks {
@@ -11,31 +12,16 @@ interface RawToolCallDelta {
   function?: { name?: string; arguments?: string }
 }
 
-/** Streams a DeepSeek chat completion and assembles the final message (content + tool_calls). */
+/** Streams a provider-neutral chat completion; legacy repository tools are unchanged. */
 export async function streamChat(
-  apiKey: string,
+  env: Env,
+  provider: unknown,
+  allowPaid: unknown,
   messages: ChatCompletionMessage[],
   callbacks: StreamCallbacks,
 ): Promise<ChatCompletionMessage> {
-  const res = await fetch('https://api.deepseek.com/chat/completions', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${apiKey}`,
-    },
-    body: JSON.stringify({
-      model: 'deepseek-chat',
-      messages,
-      tools: toolSchemas,
-      tool_choice: 'auto',
-      stream: true,
-    }),
-  })
-
-  if (!res.ok || !res.body) {
-    const text = await res.text().catch(() => res.statusText)
-    throw new Error(`DeepSeek error ${res.status}: ${text}`)
-  }
+  const res = await requestAi(env, { provider, allow_paid: allowPaid, messages, tools: toolSchemas, stream: true })
+  if (!res.body || !res.headers.get('Content-Type')?.includes('text/event-stream')) throw new Error('AI_PROVIDER_INVALID_STREAM')
 
   const reader = res.body.getReader()
   const decoder = new TextDecoder()

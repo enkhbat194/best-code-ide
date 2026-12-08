@@ -8,6 +8,7 @@ import { handleBrainApi } from './brainApi'
 import { handleChat } from './chat'
 import { handleFilesCommit } from './files'
 import { handleLlm } from './llm'
+import { providerStatus } from './aiProvider'
 import { handleMaintenance } from './maintenance'
 import { handleMcp } from './mcp'
 import { handleMissionApi } from './missionApi'
@@ -216,6 +217,11 @@ export default {
     const releaseResponse = await handleRelease(req, env, url)
     if (releaseResponse) return releaseResponse
 
+    if (url.pathname === '/api/llm/providers' && req.method === 'GET') {
+      const response = jsonResponse({ providers: providerStatus(env) })
+      response.headers.set('Cache-Control', 'no-store')
+      return response
+    }
     if (url.pathname === '/api/llm' && req.method === 'POST') return handleLlm(req, env)
 
     if (url.pathname === '/api/chat' && req.method === 'POST') {

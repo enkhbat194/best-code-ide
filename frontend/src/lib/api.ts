@@ -16,6 +16,8 @@ interface SendChatParams {
   repo: string
   branch: string
   signal?: AbortSignal
+  provider?: 'nvidia' | 'deepseek'
+  allowPaid?: boolean
 }
 
 /**
@@ -31,7 +33,7 @@ export async function sendChat(params: SendChatParams, onEvent: (event: StreamEv
       'Content-Type': 'application/json',
       Authorization: `Bearer ${authToken}`,
     },
-    body: JSON.stringify({ messages, owner, repo, branch }),
+    body: JSON.stringify({ messages, owner, repo, branch, provider: params.provider, allow_paid: params.allowPaid === true }),
     signal,
   })
 
