@@ -1,4 +1,4 @@
-import { clearWorkspace, writeFile } from './fs'
+import { createWorkspace, type LocalWorkspace } from './fs'
 import { useSettingsStore } from '../store/settingsStore'
 
 interface WorkspaceExportResponse {
@@ -31,6 +31,7 @@ export interface GitHubRepositorySummary {
 }
 
 export interface WorkspaceImportResult {
+  workspace: LocalWorkspace
   importedCount: number
   eligibleCount: number
   truncated: boolean
@@ -92,12 +93,12 @@ export async function importGitHubWorkspace(
   const payload = (await response.json().catch(() => ({}))) as WorkspaceExportResponse
   if (!response.ok) throw new Error(payload.error || `Workspace import failed (${response.status})`)
 
-  await clearWorkspace()
-  for (const file of payload.files) {
-    await writeFile(`/${file.path.replace(/^\/+/, '')}`, file.content)
-  }
+  if(payload.owner!==owner||payload.repo!==repo||payload.branch!==branch||!Array.isArray(payload.files)||!Array.isArray(payload.errors)||payload.importedCount!==payload.files.length||payload.errors.length)throw Error('Import failed or incomplete response; existing projects unchanged')
+  if(!payload.files.length)throw Error('No text files imported; existing projects unchanged')
+  const workspace=await createWorkspace((owner+'/'+repo+' · '+branch).slice(0,120),payload.files.map(file=>({path:file.sourcePath??file.path,content:file.content})),{owner,repo,branch,partial:true})
 
   return {
+    workspace,
     importedCount: payload.importedCount,
     eligibleCount: payload.eligibleCount,
     truncated: payload.truncated,

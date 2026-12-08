@@ -4,6 +4,9 @@ import { oneDark } from '@codemirror/theme-one-dark'
 import { ChevronLeft, Save, UploadCloud, Trash2, FilePlus, FolderOpen } from 'lucide-react'
 import { useFsStore } from '../../store/fsStore'
 import { useSettingsStore } from '../../store/settingsStore'
+import { useChatStore } from '../../store/chatStore'
+import { createWorkspace, getActiveWorkspace, listWorkspaces, selectWorkspace } from '../../lib/fs'
+import { makeWorkspaceBackup, restoreWorkspaceBackup } from '../../lib/workspaceBackup'
 import { languageForPath } from '../../lib/languageForPath'
 import { commitFile } from '../../lib/backend'
 import { importGitHubWorkspace } from '../../lib/workspace'
@@ -17,6 +20,23 @@ export function FilesView() {
   const [syncStatus, setSyncStatus] = useState<{ kind: 'ok' | 'err'; text: string } | null>(null)
   const [pushing, setPushing] = useState(false)
   const [importing, setImporting] = useState(false)
+  const [projects,setProjects]=useState(listWorkspaces)
+  const [active,setActive]=useState(getActiveWorkspace)
+  const [projectName,setProjectName]=useState('')
+  const agentBusy=useChatStore(state=>state.isSending)
+  const [projectBusy,setProjectBusy]=useState(false)
+  const report=(error:unknown)=>setSyncStatus({kind:'err',text:error instanceof Error?error.message:String(error)})
+  async function activate(id:string){
+    if(useChatStore.getState().isSending||useFsStore.getState().dirty)throw Error('AI ажлыг зогсоож, зассан кодоо хадгалсны дараа төсөл солино уу.')
+    selectWorkspace(id)
+    useChatStore.getState().selectChatWorkspace(id)
+    useFsStore.setState({files:[],openPath:null,openContent:'',dirty:false})
+    setActive(getActiveWorkspace());setProjects(listWorkspaces());await refresh()
+  }
+  async function projectAction(action:()=>Promise<void>){
+    setProjectBusy(true);setSyncStatus(null)
+    try{await action()}catch(error){report(error)}finally{setProjectBusy(false);setProjects(listWorkspaces())}
+  }
 
   useEffect(() => {
     void refresh()
@@ -26,7 +46,7 @@ export function FilesView() {
     return (
       <div className={styles.editorWrap}>
         <div className={styles.editorHeader}>
-          <button onClick={() => useFsStore.setState({ openPath: null })} aria-label="Back to files">
+          <button onClick={() => {if(dirty){void save().then(()=>useFsStore.setState({openPath:null})).catch(report)}else useFsStore.setState({openPath:null})}} aria-label="Back to files">
             <ChevronLeft size={16} />
           </button>
           <span className={styles.path}>{openPath}</span>
@@ -35,7 +55,7 @@ export function FilesView() {
           </button>
           <button
             className={styles.primary}
-            disabled={pushing}
+            disabled={pushing||active.id!=='legacy'}
             onClick={async () => {
               setPushing(true)
               setPushStatus(null)
@@ -65,6 +85,7 @@ export function FilesView() {
             <UploadCloud size={14} /> Push
           </button>
         </div>
+        {syncStatus && <div className={`${styles.status} ${styles[syncStatus.kind]}`}>{syncStatus.text}</div>}
         {pushStatus && <div className={`${styles.status} ${pushStatus.kind === 'ok' ? styles.ok : styles.err}`}>{pushStatus.text}</div>}
         <div className={styles.editorScroll}>
           <CodeMirror
@@ -85,16 +106,17 @@ export function FilesView() {
       setSyncStatus({ kind: 'err', text: 'Backend, owner, repo, branch тохиргоо дутуу байна.' })
       return
     }
-    const shouldImport = files.length === 0 || window.confirm('Одоогийн local файлууд сонгосон repository-ийн файлаар солигдоно. Үргэлжлүүлэх үү?')
-    if (!shouldImport) return
+    if(agentBusy||projectBusy||dirty)return
+    if(!window.confirm('GitHub-аас тусдаа текст төсөл үүсгэнэ. Өмнөх төсөл устахгүй. Бүрэн clone биш. Үргэлжлүүлэх үү?'))return
     setImporting(true)
     setSyncStatus(null)
     try {
       const result = await importGitHubWorkspace(120)
-      await refresh()
+      setProjects(listWorkspaces())
+      await activate(result.workspace.id)
       const truncatedText = result.truncated ? ` Нийт ${result.eligibleCount} файлаас эхний ${result.importedCount}-г нээлээ.` : ''
       const errorText = result.errorCount > 0 ? ` ${result.errorCount} файл алдаатай.` : ''
-      setSyncStatus({ kind: 'ok', text: `${settings.owner}/${settings.repo} · ${settings.branch} file tree нээгдлээ. ${result.importedCount} файл.${truncatedText}${errorText}` })
+      setSyncStatus({ kind: 'ok', text: `Тусдаа төсөл хадгалсан: ${result.workspace.name}. ${result.importedCount} текст файл. Бүрэн clone биш.${truncatedText}${errorText}` })
     } catch (err) {
       setSyncStatus({ kind: 'err', text: err instanceof Error ? err.message : String(err) })
     } finally {
@@ -104,14 +126,21 @@ export function FilesView() {
 
   return (
     <div className={styles.wrap}>
+      <section className={styles.projects}>
+        <strong>Төсөл · утасны хадгалалт</strong>
+        <select aria-label="Local project" value={active.id} disabled={agentBusy||importing||projectBusy||dirty} onChange={event=>{const id=event.target.value;void projectAction(()=>activate(id))}}>{projects.map(project=><option key={project.id} value={project.id}>{project.name}</option>)}</select>
+        <div className={styles.projectActions}><input value={projectName} placeholder="Шинэ төслийн нэр" onChange={event=>setProjectName(event.target.value)}/><button disabled={!projectName.trim()||agentBusy||importing||projectBusy||dirty} onClick={()=>void projectAction(async()=>{const project=await createWorkspace(projectName);setProjectName('');await activate(project.id)})}>Үүсгэх</button></div>
+        <div className={styles.projectActions}><button disabled={agentBusy||importing||projectBusy||dirty} onClick={()=>void projectAction(async()=>{const text=await makeWorkspaceBackup();const url=URL.createObjectURL(new Blob([text],{type:'application/json'}));const link=document.createElement('a');link.href=url;link.download='bestcode-'+active.id+'-'+Date.now()+'.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),30000);setSyncStatus({kind:'ok',text:'Нөөц файл бэлтгэлээ. Files/Drive-д хадгалсан эсэхээ шалгана уу.'})})}>Нөөц файл</button><label>Нөөцөөс сэргээх<input type="file" accept=".json,application/json" disabled={agentBusy||importing||projectBusy||dirty} onChange={event=>{const file=event.target.files?.[0];event.target.value='';if(file)void projectAction(async()=>{if(file.size>10*1024*1024)throw Error('10 MiB limit');const project=await restoreWorkspaceBackup(await file.text());await activate(project.id);setSyncStatus({kind:'ok',text:'Checksum шалгасан нөөцийг тусдаа төсөл болгож сэргээсэн.'})})}}/></label></div>
+        <small>Үүлэн нөөц хараахан холбогдоогүй. Төслийн код зөвхөн утсанд байна. {active.source?'GitHub-ийн хэсэгчилсэн текст хуулбар.':''}</small>
+      </section>
       <div className={styles.repoPanel}>
         <div className={styles.repoInputs}>
           <input aria-label="GitHub owner" placeholder="owner" value={settings.owner} onChange={(e) => settings.setOwner(e.target.value)} />
           <input aria-label="GitHub repository" placeholder="repository" value={settings.repo} onChange={(e) => settings.setRepo(e.target.value)} />
           <input aria-label="GitHub branch" placeholder="branch" value={settings.branch} onChange={(e) => settings.setBranch(e.target.value)} />
         </div>
-        <button className={styles.openTreeButton} disabled={importing} onClick={() => void openFileTree()}>
-          <FolderOpen size={17} /> {importing ? 'Opening…' : 'Open file tree'}
+        <button className={styles.openTreeButton} disabled={importing||agentBusy||projectBusy||dirty} onClick={() => void openFileTree()}>
+          <FolderOpen size={17} /> {importing ? 'Татаж байна…' : 'Тусдаа төсөл импортлох'}
         </button>
       </div>
 
@@ -122,10 +151,11 @@ export function FilesView() {
           onChange={(event) => setNewName(event.target.value)}
         />
         <button
+          disabled={agentBusy||importing||projectBusy}
           onClick={() => {
             if (!newName.trim()) return
             const path = newName.startsWith('/') ? newName : `/${newName}`
-            void createFile(path, '')
+            void createFile(path, '').catch(report)
             setNewName('')
           }}
           aria-label="Create file"
@@ -145,10 +175,10 @@ export function FilesView() {
           .sort((a, b) => a.path.localeCompare(b.path))
           .map((file) => (
             <div key={file.path} className={styles.row}>
-              <button className={styles.rowPath} onClick={() => void open(file.path)}>
+              <button className={styles.rowPath} disabled={agentBusy||importing||projectBusy} onClick={() => void open(file.path).catch(report)}>
                 {file.path}
               </button>
-              <button className={styles.rowDelete} onClick={() => { if (window.confirm(`${file.path} local файлыг устгах уу?`)) void remove(file.path) }} aria-label={`Delete ${file.path}`}>
+              <button className={styles.rowDelete} disabled={agentBusy||importing||projectBusy} onClick={() => { if (window.confirm(`${file.path} local файлыг устгах уу?`)) void remove(file.path).catch(report) }} aria-label={`Delete ${file.path}`}>
                 <Trash2 size={15} />
               </button>
             </div>
