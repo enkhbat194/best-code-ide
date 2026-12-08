@@ -1,0 +1,31 @@
+name: Dependency candidate (read-only)
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/dependency-candidate.yml'
+permissions:
+  contents: read
+jobs:
+  candidate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha }}
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+      - name: Audit exact locks and generate non-force candidate
+        run: node scripts/dependency-candidate.mjs
+      - name: Test candidate
+        run: |
+          npm --prefix backend ci
+          npm --prefix backend run typecheck
+          npm --prefix backend test
+          npm --prefix frontend ci
+          npm --prefix frontend run lint
+          npm --prefix frontend run build
+          node scripts/preview-browser-smoke.mjs
