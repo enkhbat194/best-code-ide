@@ -133,6 +133,8 @@ export interface RepositoryTask {
   repository: { owner: string; repo: string; full_name: string }
   branch: string
   workflow: string
+  expected_head_sha?: string | null
+  run_head_sha?: string | null
   status: 'queued' | 'in_progress' | 'completed' | 'failed' | 'cancelled'
   conclusion: string | null
   run_id: number | null
@@ -389,10 +391,51 @@ export async function runAgentRepoAction(name: AgentRepoAction, args: Record<str
     if (!window.confirm(`Stage patch for ${owner}/${repo}:${branch}/${args.path}? This only creates a review request.`)) throw new Error('Owner declined staging')
     safeArgs.path = args.path
     safeArgs.patch = args.patch
+    const head = await actionRequest<{sha: string}>('repository_get_branch', {project_id: projectId, branch})
+    if (!head.result?.sha) throw new Error('Working branch SHA missing')
+    safeArgs.expected_branch_head_sha = head.result.sha
     safeArgs.title = 'AI proposed patch: ' + args.path
     safeArgs.summary = typeof args.summary === 'string' ? args.summary.slice(0, 500) : 'Review this proposed patch before delivery.'
   }
   const response = await actionRequest<unknown>(name, safeArgs)
+  if (name === 'repository_create_branch' && response.branch === safeArgs.name) {
+    const current = useSettingsStore.getState()
+    if (current.owner === owner && current.repo === repo && current.branch === branch) current.setBranch(response.branch)
+  }
   // Keep the operation ID and status. Do not claim staged changes were applied.
   return JSON.stringify({ operation_id: response.operation_id, status: response.status, approval_required: response.approval_required, result: response.result })
+}
+
+// Owner UI only; this is intentionally not an AI-callable tool.
+export async function advanceApprovedDelivery(operationId: string): Promise<string> {
+  const { owner, repo, branch } = settings()
+  const projectId = await configuredProjectId()
+  const operation = await getApproval(operationId)
+  if (operation.project_id !== projectId || operation.repository.owner !== owner || operation.repository.repo !== repo || operation.branch !== branch || !branch.startsWith('agent/')) throw new Error('Select the exact approved working branch first')
+  if (operation.risk_reasons.includes('branch_deletion') || !operation.changes.length) throw new Error('Not a code delivery operation')
+  const scope = { project_id: projectId, operation_id: operationId, expected_branch: branch }
+  if (operation.status === 'approved') {
+    await actionRequest('repository_commit', scope)
+    return 'Commit бэлтгэгдсэн. Үргэлжлүүлж push хийнэ.'
+  }
+  if (operation.status === 'commit_prepared') {
+    await actionRequest('repository_push', scope)
+    return 'Батлагдсан commit ажлын branch-д push хийгдсэн.'
+  }
+  if (operation.status === 'pull_request_opened') return 'Draft PR аль хэдийн үүссэн: ' + (operation.pr_url ?? operation.pr_number ?? '')
+  if (operation.status !== 'pushed') throw new Error('Owner approval required before delivery')
+  if (!operation.prepared_commit_sha) throw new Error('Approved commit SHA missing')
+  const existing = await rawRequest<{items: RepositoryTask[]}>('/api/tasks?operation_id=' + encodeURIComponent(operationId) + '&limit=100')
+  for (const kind of ['build','test'] as const) {
+    const task = existing.items.find(item => item.kind === kind && item.project_id === projectId && item.branch === branch && item.expected_head_sha === operation.prepared_commit_sha)
+    if (!task) {
+      await actionRequest(kind + '_start', {...scope, branch})
+      return kind.toUpperCase() + ' шалгалт эхэлсэн.'
+    }
+    const current = await refreshRepositoryTask(task.task_id)
+    if (current.status === 'failed' || current.status === 'cancelled') throw new Error(kind + ' failed; review logs and stage a new operation')
+    if (current.status !== 'completed' || current.conclusion !== 'success') return kind.toUpperCase() + ' шалгалт үргэлжилж байна.'
+  }
+  const pr = await actionRequest<{url: string}>('repository_create_pull_request', {...scope, draft: true})
+  return 'Draft PR үүслээ: ' + (pr.result?.url ?? '')
 }

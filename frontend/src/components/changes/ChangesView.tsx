@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Clock3, GitBranch, GitCompare, PlayCircle, RefreshCw, ShieldCheck, ShieldX, Trash2, XCircle } from 'lucide-react'
 import { useSettingsStore } from '../../store/settingsStore'
 import {
+  advanceApprovedDelivery,
   cancelRepositoryTask,
   completeBranchDeletion,
   compareBranches,
@@ -269,6 +270,13 @@ export function ChangesView() {
                   <pre className={styles.output}>{change.diff}</pre>
                 </div>
               ))}
+              {['approved','commit_prepared','pushed'].includes(operation.status) && !operation.risk_reasons.includes('branch_deletion') && operation.branch === branch && branch.startsWith('agent/') && (
+                <button className={styles.primary} disabled={busy || decisionBusyId !== null} onClick={() => execute(async () => {
+                  try { setStatus(await advanceApprovedDelivery(operation.operation_id)) }
+                  finally { await Promise.all([refreshApprovals(), refreshTasks()]) }
+                })}>Батлагдсан ажлыг үргэлжлүүлэх</button>
+              )}
+              {operation.pr_url && <a href={operation.pr_url} target="_blank" rel="noopener noreferrer">Draft PR #{operation.pr_number}</a>}
               <div className={styles.actions}>
                 <button
                   className={styles.primary}

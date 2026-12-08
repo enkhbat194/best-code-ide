@@ -1,8 +1,9 @@
-import { createTask, getApproval, listTasks, updateTask } from './approvalClient'
+import { listTasks } from './approvalClient'
 import type { TaskKind, TaskRecord } from './approvalStore'
 import { getProject, listProjects, type ProjectConfig } from './projects'
 import { jsonError, jsonResponse, resolveSecret } from './utils'
-import { cancelWorkflowTask, dispatchWorkflow, readTaskLogs, refreshWorkflowTask } from './workflowRunner'
+import { cancelWorkflowTask, readTaskLogs, refreshWorkflowTask } from './workflowRunner'
+import { startRepositoryWorkflow } from './repositoryWorkflow'
 import type { Env } from './types'
 
 function publicTask(task: TaskRecord) {
@@ -11,6 +12,8 @@ function publicTask(task: TaskRecord) {
     kind: task.kind,
     project_id: task.project_id,
     operation_id: task.operation_id ?? null,
+    expected_head_sha: task.expected_head_sha ?? null,
+    run_head_sha: task.run_head_sha ?? null,
     repository: task.repository,
     branch: task.branch,
     workflow: task.workflow,
@@ -39,62 +42,6 @@ function workflowFor(project: ProjectConfig, kind: TaskKind): string | undefined
   return kind === 'build' ? project.buildWorkflow : kind === 'test' ? project.testWorkflow : project.deployWorkflow
 }
 
-function protectedBranch(branch: string): boolean {
-  return branch === 'main' || branch === 'master'
-}
-
-async function validateOperation(env: Env, project: ProjectConfig, branch: string, operationId?: string): Promise<void> {
-  if (!operationId) return
-  const operation = await getApproval(env, operationId)
-  if (operation.project_id !== project.id || operation.branch !== branch) {
-    throw new Error('Operation does not belong to this project and branch')
-  }
-  if (operation.status !== 'pushed' && operation.status !== 'pull_request_opened') {
-    throw new Error(`Operation must be pushed before build/test; current status is ${operation.status}`)
-  }
-}
-
-async function startTask(
-  env: Env,
-  token: string,
-  project: ProjectConfig,
-  kind: TaskKind,
-  branch: string,
-  operationId?: string,
-): Promise<TaskRecord> {
-  if (protectedBranch(branch)) throw new Error('Build/test task must target a working branch, not main/master')
-  const workflow = workflowFor(project, kind)
-  if (!workflow) throw new Error(`${kind} workflow is not configured for ${project.id}`)
-  await validateOperation(env, project, branch, operationId)
-
-  const now = new Date().toISOString()
-  const task: TaskRecord = {
-    task_id: crypto.randomUUID(),
-    kind,
-    project_id: project.id,
-    operation_id: operationId,
-    repository: { owner: project.owner, repo: project.repo, full_name: `${project.owner}/${project.repo}` },
-    branch,
-    workflow,
-    status: 'queued',
-    created_at: now,
-    updated_at: now,
-  }
-  await createTask(env, task)
-
-  try {
-    await dispatchWorkflow(token, project.owner, project.repo, workflow, branch)
-    return task
-  } catch (error) {
-    await updateTask(env, task.task_id, {
-      status: 'failed',
-      completed_at: new Date().toISOString(),
-      error: error instanceof Error ? error.message : String(error),
-    })
-    throw error
-  }
-}
-
 export async function handleTasks(req: Request, env: Env, url: URL): Promise<Response | null> {
   if (!url.pathname.startsWith('/api/tasks')) return null
 
@@ -121,7 +68,7 @@ export async function handleTasks(req: Request, env: Env, url: URL): Promise<Res
         ? body.operation_id.trim()
         : undefined
       const kind: TaskKind = url.pathname.endsWith('/build') ? 'build' : 'test'
-      const task = await startTask(env, token, project, kind, branch, operationId)
+      const task = await startRepositoryWorkflow(env, token, project, branch, kind, workflowFor(project, kind), operationId)
       return jsonResponse(publicTask(task), 202)
     }
 

@@ -16,3 +16,8 @@ Base: f4a04768f9b8f031489a9931b00b5fadc8190901 (PR #102, 14/14 live NVIDIA check
 5. Inventory old Workers and branches with live traffic/dependencies before deletion. No destructive infrastructure cleanup in this PR.
 
 This is a foundation, not autonomous self-update completion.
+
+## Delivery iteration
+- REST and MCP task dispatch share one implementation. Approval-bound CI tasks record expected commit SHA and actual workflow run SHA; PR gate rechecks exact branch, operation, workflow, GitHub run and success. Legacy tasks without SHA evidence cannot qualify.
+- Owner-only Changes button advances commit, push, build, test, draft PR one bounded stage at a time. It does not grant approvals or merge/deploy. Working branch is selected after confirmed creation.
+- Current staging remains single-file; atomic multi-file semantic approval, server-side lease/retry recovery and full live end-to-end proof remain required. No production changes or deleted infrastructure.

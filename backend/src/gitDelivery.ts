@@ -64,9 +64,11 @@ export async function prepareCommit(
   branch: string,
   message: string,
   changes: DeliveryFileChange[],
+  expectedParentSha?: string,
 ): Promise<PreparedCommit> {
   const normalized = normalizeChanges(changes)
   const parentSha = await getBranchHead(token, owner, repo, branch)
+  if (expectedParentSha && parentSha !== expectedParentSha) throw new Error('CONTEXT_CONFLICT: branch changed before commit preparation')
 
   const commitResponse = await request(token, `${repoPath(owner, repo)}/git/commits/${parentSha}`)
   if (!commitResponse.ok) throw new Error(`Commit lookup failed ${commitResponse.status}: ${await commitResponse.text()}`)

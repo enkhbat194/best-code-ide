@@ -27,6 +27,8 @@ export interface WorkflowRun {
   status: string
   conclusion: string | null
   head_branch: string
+  head_sha?: string
+  event?: string
   html_url: string
   created_at: string
   run_started_at?: string
@@ -110,15 +112,17 @@ export async function refreshWorkflowTask(env: Env, token: string, taskId: strin
   } else {
     const runs = await listRuns(token, task.repository.owner, task.repository.repo, task.workflow, task.branch)
     const threshold = Date.parse(task.created_at) - 10_000
-    run = runs.find((candidate) => Date.parse(candidate.created_at) >= threshold)
+    run = runs.find((candidate) => Date.parse(candidate.created_at) >= threshold && (!task.expected_head_sha || (candidate.head_branch === task.branch && candidate.head_sha === task.expected_head_sha && candidate.event === 'workflow_dispatch')))
     if (!run) return task
   }
 
+  if (task.expected_head_sha && (run.head_sha !== task.expected_head_sha || run.head_branch !== task.branch || run.event !== 'workflow_dispatch')) throw new Error('WORKFLOW_SHA_CONFLICT: run does not match approved commit')
   const status = taskStatus(run)
   return updateTask(env, task.task_id, {
     status,
     conclusion: run.conclusion,
     run_id: run.id,
+    run_head_sha: run.head_sha,
     run_url: run.html_url,
     started_at: run.run_started_at ?? task.started_at,
     completed_at: status === 'completed' || status === 'failed' || status === 'cancelled'

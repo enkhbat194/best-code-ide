@@ -76,6 +76,8 @@ export interface TaskRecord {
   kind: TaskKind
   project_id: string
   operation_id?: string
+  expected_head_sha?: string
+  run_head_sha?: string
   repository: { owner: string; repo: string; full_name: string }
   branch: string
   workflow: string
@@ -646,6 +648,7 @@ export class ApprovalStore {
           status: body.status ?? task.status,
           conclusion: body.conclusion ?? task.conclusion,
           run_id: body.run_id ?? task.run_id,
+          run_head_sha: body.run_head_sha ?? task.run_head_sha,
           run_url: body.run_url ?? task.run_url,
           started_at: body.started_at ?? task.started_at,
           completed_at: body.completed_at ?? task.completed_at,

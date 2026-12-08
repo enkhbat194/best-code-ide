@@ -1,12 +1,13 @@
 import * as gh from './github'
-import { createTask, getApproval, getTask, listTasks, markCommitPrepared, markPullRequest, markPushed, markSuperseded, updateTask } from './approvalClient'
+import { getApproval, getTask, markCommitPrepared, markPullRequest, markPushed, markSuperseded } from './approvalClient'
 import type { ApprovalOperation, TaskKind, TaskRecord } from './approvalStore'
 import * as agentGit from './agentGit'
 import { getBranchHead, prepareCommit, pushPreparedCommit } from './gitDelivery'
 import { scanBoundedWriteContent } from './boundedWriteSafety'
 import { getProject, type ProjectConfig } from './projects'
 import { sha256Hex } from './subscriptionCredentials'
-import { cancelWorkflowTask, dispatchWorkflow, readTaskLogs, refreshWorkflowTask } from './workflowRunner'
+import { cancelWorkflowTask, readTaskLogs, refreshWorkflowTask } from './workflowRunner'
+import { startRepositoryWorkflow, verifyApprovedWorkflow } from './repositoryWorkflow'
 import type { Env } from './types'
 
 const outputSchema = {
@@ -299,6 +300,9 @@ function taskResult(task: TaskRecord) {
     task_id: task.task_id,
     kind: task.kind,
     workflow: task.workflow,
+    operation_id: task.operation_id ?? null,
+    expected_head_sha: task.expected_head_sha ?? null,
+    run_head_sha: task.run_head_sha ?? null,
     status: task.status,
     conclusion: task.conclusion ?? null,
     run_id: task.run_id ?? null,
@@ -322,70 +326,6 @@ function classify(error: unknown) {
   if (/403|rate limit/i.test(message)) return { code: 'FORBIDDEN_OR_RATE_LIMITED', message, retryable: true, action_required: 'Check GitHub token permissions and rate limits.' }
   if (/5\d\d/.test(message)) return { code: 'UPSTREAM_UNAVAILABLE', message, retryable: true, action_required: 'Retry after a short delay.' }
   return { code: 'DELIVERY_TOOL_FAILED', message, retryable: false, action_required: 'Inspect the exact error and BestCode Worker logs.' }
-}
-
-async function validateAssociatedOperation(env: Env, project: ProjectConfig, branch: string, operationId: unknown): Promise<void> {
-  if (typeof operationId !== 'string' || !operationId.trim()) return
-  const operation = await getApproval(env, operationId.trim())
-  assertProject(operation, project)
-  if (operation.branch !== branch) throw new Error('Associated operation branch does not match the task branch')
-  if (operation.status !== 'pushed' && operation.status !== 'pull_request_opened') {
-    throw new Error(`Associated operation must be pushed; current status is ${operation.status}`)
-  }
-}
-
-async function startWorkflowTask(
-  env: Env,
-  token: string,
-  project: ProjectConfig,
-  branch: string,
-  kind: TaskKind,
-  workflow: string | undefined,
-  operationId: unknown,
-): Promise<TaskRecord> {
-  if (!workflow) throw new Error(`${kind} workflow is not configured for ${project.id}`)
-  await validateAssociatedOperation(env, project, branch, operationId)
-  const now = new Date().toISOString()
-  const task: TaskRecord = {
-    task_id: crypto.randomUUID(),
-    kind,
-    project_id: project.id,
-    ...(typeof operationId === 'string' && operationId.trim()
-      ? { operation_id: operationId.trim() }
-      : {}),
-    repository: repo(project),
-    branch,
-    workflow,
-    status: 'queued',
-    created_at: now,
-    updated_at: now,
-  }
-  await createTask(env, task)
-  try {
-    await dispatchWorkflow(token, project.owner, project.repo, workflow, branch)
-    return task
-  } catch (error) {
-    await updateTask(env, task.task_id, {
-      status: 'failed',
-      completed_at: new Date().toISOString(),
-      error: error instanceof Error ? error.message : String(error),
-    })
-    throw error
-  }
-}
-
-async function assertSuccessfulTasks(env: Env, project: ProjectConfig, operation: ApprovalOperation): Promise<void> {
-  const tasks = await listTasks(env, { projectId: project.id, limit: 100 })
-  const after = Date.parse(operation.pushed_at ?? operation.updated_at)
-  for (const [kind, workflow] of [['build', project.buildWorkflow], ['test', project.testWorkflow]] as const) {
-    if (!workflow) continue
-    const task = tasks.items.find(
-      (item) => item.kind === kind && item.branch === operation.branch && Date.parse(item.created_at) >= after,
-    )
-    if (!task || task.status !== 'completed' || task.conclusion !== 'success') {
-      throw new Error(`${kind} must be completed successfully after the approved push before creating a pull request`)
-    }
-  }
 }
 
 export async function executeDeliveryMcpTool(
@@ -425,6 +365,7 @@ export async function executeDeliveryMcpTool(
         operation.branch,
         message,
         deliveryChanges(operation),
+        operation.base_context_sha,
       )
       const updated = await markCommitPrepared(env, operation.operation_id, {
         parentSha: prepared.parentSha,
@@ -487,7 +428,8 @@ export async function executeDeliveryMcpTool(
       assertProject(operation, project)
       assertExpectedBranch(operation, args.expected_branch)
       if (operation.status !== 'pushed') throw new Error(`Operation must be pushed; current status is ${operation.status}`)
-      await assertSuccessfulTasks(env, project, operation)
+      assertWorkingBranch(operation.branch)
+      await verifyApprovedWorkflow(env, token, project, operation)
       const base = typeof args.base === 'string' && args.base.trim() ? args.base.trim() : project.defaultBranch
       const result = await agentGit.createPullRequest(token, project.owner, project.repo, {
         title: typeof args.title === 'string' && args.title.trim() ? args.title.trim() : operation.title,
@@ -513,7 +455,7 @@ export async function executeDeliveryMcpTool(
       assertWorkingBranch(branch)
       const kind: TaskKind = name === 'build_start' ? 'build' : 'test'
       const workflow = kind === 'build' ? project.buildWorkflow : project.testWorkflow
-      const task = await startWorkflowTask(env, token, project, branch, kind, workflow, args.operation_id)
+      const task = await startRepositoryWorkflow(env, token, project, branch, kind, workflow, typeof args.operation_id === 'string' ? args.operation_id.trim() || undefined : undefined)
       return finish({
         ok: true,
         operation_id: callId,
