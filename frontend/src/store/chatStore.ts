@@ -42,7 +42,10 @@ export const useChatStore = create<ChatState>()(
         }
         const prior = get().messages.find(m=>m.id===saved.assistantId)
         const evidence = (prior?.toolCalls ?? []).map(t=>({name:t.name,status:t.status,path:typeof t.args.path==='string'?t.args.path:undefined})).slice(-24)
-        return get().send('Өмнөх тасарсан ажлыг үргэлжлүүл. Бодит файл, branch, approval төлөвийг дахин уншиж шалга. Өмнөх үйлдлийг сохроор давтахгүй. Анхны зорилго: '+saved.goal+'\nӨмнөх tool төлөв (баталгаажуулах шаардлагатай): '+JSON.stringify(evidence))
+        const pending = get().send('Өмнөх тасарсан ажлыг үргэлжлүүл. Бодит файл, branch, approval төлөвийг дахин уншиж шалга. Өмнөх үйлдлийг сохроор давтахгүй. Анхны зорилго: '+saved.goal+'\nӨмнөх tool төлөв (баталгаажуулах шаардлагатай): '+JSON.stringify(evidence))
+        const next = get().recovery
+        if (get().isSending && next) set({recovery:{...next,goal:saved.goal}})
+        return pending
       },
 
       stop: () => {

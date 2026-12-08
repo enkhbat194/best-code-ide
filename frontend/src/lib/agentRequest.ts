@@ -2,7 +2,8 @@ import { readAiStream, type CompleteAssistant } from '../../../shared/aiStream'
 
 export type RequestStage = 'connecting' | 'receiving' | 'retrying'
 export class AgentRequestError extends Error {
-  constructor(message: string, readonly retryable: boolean) { super(message) }
+  readonly retryable: boolean
+  constructor(message: string, retryable: boolean) { super(message); this.retryable=retryable }
 }
 export async function requestAgentTurn(options: {
   url: string; token: string; payload: unknown; retry: boolean; signal?: AbortSignal;
