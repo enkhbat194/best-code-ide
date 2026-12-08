@@ -1,18 +1,24 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import test from 'node:test'
+import { readAiStream } from '../../shared/aiStream.ts'
 
 const localAgentSource = await readFile(
   new URL('../../frontend/src/lib/localAgent.ts', import.meta.url),
   'utf8',
 )
 
-test('assistant tool calls preserve the provider-required function type across agent rounds', () => {
-  assert.match(localAgentSource, /interface RawToolCall\s*{[\s\S]*type: 'function'/)
-  assert.match(
-    localAgentSource,
-    /message\.tool_calls = realCalls\.map\([\s\S]*type: 'function',[\s\S]*function: { name: call\.name, arguments: call\.arguments }/,
-  )
+test('assistant tool calls preserve the provider-required function type across agent rounds', async () => {
+  assert.match(localAgentSource, /await readAiStream\(res\.body/)
+  const events = [
+    {choices:[{delta:{tool_calls:[{index:0,id:'call_1',function:{name:'read_file',arguments:'{"path":"README.md"}'}}]}}]},
+    {choices:[{delta:{},finish_reason:'tool_calls'}]},
+  ]
+  const body = new Response(events.map(e=>'data: '+JSON.stringify(e)+'\n\n').join('')+'data: [DONE]\n\n').body
+  const message = await readAiStream(body,()=>{})
+  assert.deepEqual(JSON.parse(JSON.stringify(message.tool_calls)), [
+    {id:'call_1',type:'function',function:{name:'read_file',arguments:'{"path":"README.md"}'}},
+  ])
 })
 
 test('tool result messages keep the matching tool_call_id for the next provider request', () => {

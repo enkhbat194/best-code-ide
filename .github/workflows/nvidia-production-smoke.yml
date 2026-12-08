@@ -1,0 +1,51 @@
+name: NVIDIA Production Smoke
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'backend/src/aiProvider.ts'
+      - 'backend/src/llm.ts'
+      - 'shared/aiStream.ts'
+      - 'scripts/nvidia-production-smoke.mjs'
+      - '.github/workflows/nvidia-production-smoke.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: bestcode-nvidia-production-smoke
+  cancel-in-progress: false
+jobs:
+  smoke:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 25
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      BESTCODE_PRODUCTION_WORKERS: '[{"name":"best-code-ide","root_directory":"backend"},{"name":"best-code-ide-appl","root_directory":"frontend"}]'
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+      - name: Verify exact main deployment
+        run: >-
+          node scripts/cloudflare-release-integrity.mjs
+          --repository "$GITHUB_REPOSITORY" --branch main --expected-sha "$GITHUB_SHA"
+          --repair-preview-triggers false --wait-seconds 900 --poll-seconds 20
+          --output artifacts/nvidia-release-integrity.json
+      - name: Verify NVIDIA chat and synthetic read-only tool round trip
+        env:
+          BESTCODE_AUTH_TOKEN: ${{ secrets.BESTCODE_AUTH_TOKEN || secrets.AUTH_TOKEN }}
+        run: node scripts/nvidia-production-smoke.mjs
+      - name: Upload redacted evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: nvidia-production-smoke-${{ github.run_id }}-${{ github.run_attempt }}
+          path: artifacts/nvidia-*.json
+          if-no-files-found: warn
+          retention-days: 30

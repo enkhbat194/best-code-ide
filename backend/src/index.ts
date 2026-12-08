@@ -8,6 +8,7 @@ import { handleBrainApi } from './brainApi'
 import { handleChat } from './chat'
 import { handleFilesCommit } from './files'
 import { handleLlm } from './llm'
+import { providerStatus } from './aiProvider'
 import { handleMaintenance } from './maintenance'
 import { handleMcp } from './mcp'
 import { handleMissionApi } from './missionApi'
@@ -48,8 +49,8 @@ export { BrainStore } from './brainStore'
 export { SecurityAuditStore } from './securityAuditStore'
 export { isAuthorized }
 
-function disabledExplicitly(value: string | undefined): boolean {
-  return value?.trim().toLowerCase() === 'false'
+function enabledExplicitly(value: string | undefined): boolean {
+  return value?.trim().toLowerCase() === 'true'
 }
 
 function unauthorized(code = 'AUTHENTICATION_REQUIRED'): Response {
@@ -216,10 +217,15 @@ export default {
     const releaseResponse = await handleRelease(req, env, url)
     if (releaseResponse) return releaseResponse
 
+    if (url.pathname === '/api/llm/providers' && req.method === 'GET') {
+      const response = jsonResponse({ providers: providerStatus(env) })
+      response.headers.set('Cache-Control', 'no-store')
+      return response
+    }
     if (url.pathname === '/api/llm' && req.method === 'POST') return handleLlm(req, env)
 
     if (url.pathname === '/api/chat' && req.method === 'POST') {
-      if (disabledExplicitly(env.ENABLE_LEGACY_AGENT)) return jsonError('In-app AI agent is disabled by configuration (ENABLE_LEGACY_AGENT=false).', 410)
+      if (!enabledExplicitly(env.ENABLE_LEGACY_AGENT)) return jsonError('Legacy repository agent disabled; use the approval-gated workflow.', 410)
       return handleChat(req, env)
     }
 

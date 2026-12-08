@@ -1,4 +1,5 @@
 import * as vfs from './fs'
+import { readAiStream } from '../../../shared/aiStream'
 import { commitFile } from './backend'
 import { getAssetProcessing, getAssetProcessingResult } from './assetClient'
 import { serializeAssetReferences, type AttachmentProcessingContext } from './chatAttachmentPolicy'
@@ -241,12 +242,17 @@ export async function runLocalAgent(
   onEvent: (event: AgentEvent) => void,
   signal?: AbortSignal,
 ): Promise<void> {
-  const { backendUrl, authToken } = useSettingsStore.getState()
+  const { backendUrl, authToken, aiProvider } = useSettingsStore.getState()
   if (!backendUrl || !authToken) {
     onEvent({ type: 'error', message: 'Settings tab-с backend URL болон token-оо тохируулна уу.' })
     return
   }
 
+  const allowPaid = aiProvider === 'deepseek' && window.confirm('DeepSeek API төлбөртэй байж болно. Энэ даалгаварт ашиглахыг зөвшөөрөх үү?')
+  if (aiProvider === 'deepseek' && !allowPaid) {
+    onEvent({ type: 'error', message: 'Төлбөртэй AI ашиглах зөвшөөрөл өгөөгүй.' })
+    return
+  }
   const messages: LoopMessage[] = [{ role: 'system', content: systemPrompt() }, ...await providerHistory(history)]
 
   for (let iteration = 0; iteration < MAX_ITERATIONS; iteration++) {
@@ -254,7 +260,7 @@ export async function runLocalAgent(
     const res = await fetch(`${backendUrl}/api/llm`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${authToken}` },
-      body: JSON.stringify({ messages, tools: TOOL_SCHEMAS, stream: true }),
+      body: JSON.stringify({ messages, tools: TOOL_SCHEMAS, stream: true, provider: aiProvider, allow_paid: allowPaid }),
       signal,
     })
     if (!res.ok || !res.body) {
@@ -262,7 +268,7 @@ export async function runLocalAgent(
       throw new Error(`Backend error ${res.status}: ${text}`)
     }
 
-    const assistant = await readAssistantStream(res.body, (delta) => onEvent({ type: 'text_delta', delta }))
+    const assistant = await readAiStream(res.body, (delta) => onEvent({ type: 'text_delta', delta }))
     if (signal?.aborted) return
     messages.push(assistant)
 
@@ -273,12 +279,8 @@ export async function runLocalAgent(
       const toolCall = toolCalls[index]
       const id = toolCall.id || `call_${iteration}_${index}`
       const name = toolCall.function?.name ?? 'unknown'
-      let args: Record<string, unknown> = {}
-      try {
-        args = JSON.parse(toolCall.function?.arguments || '{}')
-      } catch {
-        /* malformed args from the model — proceed with empty object */
-      }
+      const args = JSON.parse(toolCall.function.arguments) as Record<string, unknown>
+      if (signal?.aborted) return
 
       onEvent({ type: 'tool_call', id, name, args })
 
@@ -297,75 +299,4 @@ export async function runLocalAgent(
   }
 
   onEvent({ type: 'error', message: `Агент ${MAX_ITERATIONS} алхамд багтаж дуусаагүй тул зогслоо.` })
-}
-
-interface StreamToolAcc {
-  id: string
-  name: string
-  arguments: string
-}
-
-/**
- * Reads a DeepSeek SSE stream, emitting content deltas live via onDelta while
- * assembling the final assistant message (content + any tool calls).
- */
-async function readAssistantStream(
-  body: ReadableStream<Uint8Array>,
-  onDelta: (delta: string) => void,
-): Promise<AssistantMessage> {
-  const reader = body.getReader()
-  const decoder = new TextDecoder()
-  let buffer = ''
-  let content = ''
-  const toolAcc: StreamToolAcc[] = []
-
-  const handleLine = (line: string) => {
-    const trimmed = line.trim()
-    if (!trimmed.startsWith('data:')) return
-    const payload = trimmed.slice(5).trim()
-    if (!payload || payload === '[DONE]') return
-    let json: {
-      choices?: { delta?: { content?: string; tool_calls?: { index: number; id?: string; function?: { name?: string; arguments?: string } }[] } }[]
-    }
-    try {
-      json = JSON.parse(payload)
-    } catch {
-      return
-    }
-    const delta = json.choices?.[0]?.delta
-    if (!delta) return
-    if (typeof delta.content === 'string' && delta.content) {
-      content += delta.content
-      onDelta(delta.content)
-    }
-    for (const call of delta.tool_calls ?? []) {
-      const slot = (toolAcc[call.index] ??= { id: '', name: '', arguments: '' })
-      if (call.id) slot.id = call.id
-      if (call.function?.name) slot.name = call.function.name
-      if (call.function?.arguments) slot.arguments += call.function.arguments
-    }
-  }
-
-  for (;;) {
-    const { done, value } = await reader.read()
-    if (done) break
-    buffer += decoder.decode(value, { stream: true })
-    let newlineIndex: number
-    while ((newlineIndex = buffer.indexOf('\n')) !== -1) {
-      handleLine(buffer.slice(0, newlineIndex))
-      buffer = buffer.slice(newlineIndex + 1)
-    }
-  }
-  if (buffer) handleLine(buffer)
-
-  const message: AssistantMessage = { role: 'assistant', content: content || null }
-  const realCalls = toolAcc.filter(Boolean)
-  if (realCalls.length > 0) {
-    message.tool_calls = realCalls.map((call, index) => ({
-      id: call.id || `call_${index}`,
-      type: 'function',
-      function: { name: call.name, arguments: call.arguments },
-    }))
-  }
-  return message
 }

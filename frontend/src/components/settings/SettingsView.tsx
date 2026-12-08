@@ -45,6 +45,18 @@ export function SettingsView() {
   const [releaseError, setReleaseError] = useState('')
   const [checkingRelease, setCheckingRelease] = useState(false)
   const [reloadingPwa, setReloadingPwa] = useState(false)
+  const [aiStatus, setAiStatus] = useState('Шалгаагүй')
+  const [checkingAi, setCheckingAi] = useState(false)
+  const checkAi = async () => {
+    setCheckingAi(true)
+    try {
+      const response = await fetch(s.backendUrl + '/api/llm/providers', { headers: { Authorization: 'Bearer ' + s.authToken } })
+      if (!response.ok) throw new Error('HTTP ' + response.status)
+      const data = await response.json() as { providers: { id: string; configured: boolean; enabled: boolean }[] }
+      setAiStatus(data.providers.map(p => p.id + ': ' + (p.configured ? (p.enabled ? 'түлхүүр бэлэн' : 'идэвхгүй') : 'түлхүүр байхгүй')).join(' · '))
+    } catch { setAiStatus('Backend холболт эсвэл хувилбарыг шалгана уу.') }
+    finally { setCheckingAi(false) }
+  }
 
   const refreshRelease = useCallback(async () => {
     if (!useSettingsStore.getState().isConfigured()) return
@@ -115,7 +127,10 @@ export function SettingsView() {
       <div className={styles.field}><label>GitHub owner</label><input value={s.owner} onChange={(e) => s.setOwner(e.target.value)} placeholder="enkhbat194" /></div>
       <div className={styles.field}><label>GitHub repo</label><input value={s.repo} onChange={(e) => s.setRepo(e.target.value)} placeholder="best-code-ide" /></div>
       <div className={styles.field}><label>Branch</label><input value={s.branch} onChange={(e) => s.setBranch(e.target.value)} placeholder="main" /></div>
-      <p className={styles.hint}>DeepSeek API key болон GitHub token нь энэ апп дотор биш, зөвхөн Cloudflare Worker дээр нууцаар хадгалагдана. Workers AI image processing нь provider API key-гүй private Worker binding ашиглана. Энд оруулсан &quot;Auth token&quot; нь зөвхөн энэ апп/AI chat-ыг таны Worker-тэй холбоход ашиглагдана.</p>
+      <div className={styles.field}><label htmlFor="ai-provider">AI хөдөлгүүр</label><select id="ai-provider" value={s.aiProvider} onChange={e => s.setAiProvider(e.target.value === 'deepseek' ? 'deepseek' : 'nvidia')}><option value="nvidia">NVIDIA Nemotron 3 Ultra — trial API</option><option value="deepseek">DeepSeek — төлбөртэй, зөвшөөрөл шаардлагатай</option></select></div>
+      <button className={styles.reloadButton} type="button" onClick={() => void checkAi()} disabled={!s.backendUrl || !s.authToken || checkingAi}>{checkingAi ? 'Шалгаж байна…' : 'AI тохиргоо шалгах (AI хүсэлт хийхгүй)'}</button>
+      <p className={styles.hint} role="status">{aiStatus}. NVIDIA ажиллахгүй бол өөр төлбөртэй үйлчилгээ рүү автоматаар шилжихгүй.</p>
+      <p className={styles.hint}>NVIDIA API key, DeepSeek API key болон GitHub token нь энэ апп дотор биш, зөвхөн Cloudflare Worker дээр нууцаар хадгалагдана. Workers AI image processing нь provider API key-гүй private Worker binding ашиглана. Энд оруулсан &quot;Auth token&quot; нь зөвхөн энэ апп/AI chat-ыг таны Worker-тэй холбоход ашиглагдана.</p>
     </div>
   )
 }

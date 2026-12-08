@@ -1,4 +1,5 @@
 import { streamChat } from './deepseek'
+import { selectProvider } from './aiProvider'
 import { executeTool } from './tools'
 import { jsonError, resolveSecret, CORS_HEADERS } from './utils'
 import type { ChatCompletionMessage, Env, RepoContext, Role } from './types'
@@ -11,6 +12,8 @@ interface ChatRequestBody {
   owner: string
   repo: string
   branch?: string
+  provider?: unknown
+  allow_paid?: unknown
 }
 
 export async function handleChat(req: Request, env: Env): Promise<Response> {
@@ -34,19 +37,15 @@ export async function handleChat(req: Request, env: Env): Promise<Response> {
       const send = (event: object) => controller.enqueue(encoder.encode(`${JSON.stringify(event)}\n`))
 
       try {
-        const deepseekKey = resolveSecret(env, 'DEEPSEEK_API_KEY')
+        const selected = selectProvider(env, body.provider, body.allow_paid)
         const githubToken = resolveSecret(env, 'GITHUB_TOKEN')
-        if (!deepseekKey) {
-          send({ type: 'error', message: 'DEEPSEEK_API_KEY secret Worker дээр олдсонгүй.' })
-          return
-        }
         if (!githubToken) {
           send({ type: 'error', message: 'GITHUB_TOKEN secret Worker дээр олдсонгүй.' })
           return
         }
 
         const systemPrompt = `You are Best Code IDE Agent, an autonomous repository-aware software engineering agent running inside a mobile IDE.
-Current model provider: DeepSeek. Never claim that you are Claude, ChatGPT, Codex, Gemini, or another provider.
+Current model provider: ${selected.id}. Do not misrepresent your provider.
 Selected repository: ${owner}/${repo}
 Initial branch: ${branch}
 
@@ -80,7 +79,7 @@ Safety and truthfulness:
         ]
 
         for (let i = 0; i < MAX_TOOL_ITERATIONS; i++) {
-          const assistantMsg = await streamChat(deepseekKey, messages, {
+          const assistantMsg = await streamChat(env, selected.id, body.allow_paid, messages, {
             onTextDelta: (delta) => send({ type: 'text_delta', delta }),
           })
           messages.push(assistantMsg)
@@ -88,12 +87,7 @@ Safety and truthfulness:
           if (!assistantMsg.tool_calls || assistantMsg.tool_calls.length === 0) break
 
           for (const tc of assistantMsg.tool_calls) {
-            let args: Record<string, unknown> = {}
-            try {
-              args = JSON.parse(tc.function.arguments || '{}')
-            } catch {
-              // executeTool will return a useful validation error for malformed arguments.
-            }
+            const args = JSON.parse(tc.function.arguments) as Record<string, unknown>
 
             send({ type: 'tool_call', id: tc.id, name: tc.function.name, args })
 
@@ -111,7 +105,7 @@ Safety and truthfulness:
               send({ type: 'branch_changed', branch: ctx.branch })
             }
             send({ type: 'tool_result', id: tc.id, result: result.slice(0, MAX_RESULT_CHARS), error: isError })
-            messages.push({ role: 'tool', tool_call_id: tc.id, content: result })
+            messages.push({ role: 'tool', tool_call_id: tc.id, content: result.slice(0, MAX_RESULT_CHARS) })
           }
         }
 
