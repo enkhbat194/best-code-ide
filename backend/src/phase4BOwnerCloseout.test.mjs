@@ -89,9 +89,11 @@ test('Phase 4B closeout seeds and resolves all Decision inbox owner outcomes saf
 })
 
 
-test('Mission workspace exposes a dedicated owner-visible 4B Test mode', () => {
-  assert.match(workspaceSource, /type WorkspaceMode = 'mission' \| 'chat' \| 'closeout'/)
-  assert.match(workspaceSource, /4B Test/)
-  assert.match(workspaceSource, /<Phase4BOwnerCloseout \/>/)
+test('Settings exposes dedicated owner-visible 4B diagnostics outside the daily AI workspace', async () => {
+  const settings = await readFile(new URL('../../frontend/src/components/settings/SettingsView.tsx', import.meta.url), 'utf8')
+  assert.match(workspaceSource, /type WorkspaceMode = 'mission' \| 'chat'/)
+  assert.doesNotMatch(workspaceSource, /Phase4BOwnerCloseout/)
+  assert.match(settings, /4B системийн шалгалт/)
+  assert.match(settings, /<Phase4BOwnerCloseout \/>/)
   assert.match(viewSource, /Phase 4B owner closeout амжилттай/)
 })

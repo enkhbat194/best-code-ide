@@ -220,7 +220,7 @@ export function ChatView() {
         <textarea
           rows={1}
           value={text}
-          placeholder="AI-д хийх ажлаа бичих..."
+          placeholder="Mission ID эсвэл хийх ажлаа бичих..."
           onChange={(event: ChangeEvent<HTMLTextAreaElement>) => { setText(event.target.value); setComposerError('') }}
           onKeyDown={(event: KeyboardEvent<HTMLTextAreaElement>) => {
             if (event.key === 'Enter' && !event.shiftKey) {
