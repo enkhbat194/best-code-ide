@@ -1,6 +1,6 @@
 # BestCode self-development — live acceptance protocol
 
-Status: prepared, NOT RUN. PR #103 is draft. BC-R19 Solo Owner Mode candidate requires independent AI audit of exact SHA, no unresolved Critical/High findings, passing CI and explicit owner approval of exact SHA before core/critical merge. GitHub ruleset 29033073 is reported by owner as requiring PR and CI, not a human reviewer. AI audit and owner approval remain manual procedural gates. This audit is not independent review.
+Status: prepared, NOT RUN. PR #103 is draft. BC-R19 Solo Owner Mode v2.0.1 requires self-audit of exact SHA, no unresolved release-blocking Critical/High findings, passing CI and explicit owner approval before core/critical software merge. Independent AI review is optional. GitHub ruleset 29033073 is reported by owner as requiring PR and CI, not a human reviewer. Self-audit and owner approval remain procedural gates; machine test evidence is separate from AI prose.
 
 ## Prerequisites
 - Reviewed exact candidate SHA, all CI successful; no unresolved critical production dependency finding.

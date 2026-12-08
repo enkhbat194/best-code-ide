@@ -10,7 +10,7 @@ Base: f4a04768f9b8f031489a9931b00b5fadc8190901 (PR #102, 14/14 live NVIDIA check
 
 ## Next gates
 1. CI and phone smoke: select connection, chat, local files, Preview, Changes and read own repository.
-2. Self-development: prove branch and SHA-pinned patch approval; wire task-scoped execution and existing commit/push/test/draft-PR tools with enforced approval and independent review.
+2. Self-development: prove branch and SHA-pinned patch approval; wire task-scoped execution and existing commit/push/test/draft-PR tools with enforced approval, self-audit and automated tests (independent review optional under BC-R19 v2.0.1).
 3. Preview feedback: run isolated code, collect source-authenticated runtime errors and bounded results; do not claim build is runtime success.
 4. Durable mission runner and resume; no background capability asserted until tested.
 5. Inventory old Workers and branches with live traffic/dependencies before deletion. No destructive infrastructure cleanup in this PR.

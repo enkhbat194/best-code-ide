@@ -1,13 +1,13 @@
 ---
 document: BestCode Master
 title: BestCode Personal Creation OS — Locked Master Plan
-version: 2.0.0
+version: 2.0.1
 status: LOCKED
 locked_at: 2026-07-19
 owner: Enkhbat
 approved_by: Enkhbat
-approval_basis: "Owner explicitly authorized the Master redesign and delegated the architectural decisions on 2026-07-19"
-supersedes: 1.0.0
+approval_basis: "Owner authorized BC-R19 self-audit + automated tests + final owner authorization for PR #103 on 2026-12-09; all other protections remain"
+supersedes: 2.0.0
 canonical_path: /BESTCODE_MASTER.md
 vision_horizon: 2030
 ---
@@ -194,7 +194,7 @@ Object бүр stable ID, project/owner scope, provenance, created/updated time, 
 | **Planner** | acceptance criteria, risk, implementation/research plan |
 | **Builder** | code, document, design artifact, test бэлтгэх |
 | **Verifier** | test, preview, calculation/evidence шалгах |
-| **Independent Reviewer** | critical change-ийг өөр provider/context-оос шүүмжлэх |
+| **Reviewer** | exact diff, test, risk, rollback-ийг өөрийн аудит эсвэл сонголтоор хараат бус аудит хийх |
 | **Archivist** | decision, lesson, asset, provenance-ийг хадгалах |
 
 ### 6.2 Provider mapping
@@ -204,9 +204,9 @@ Object бүр stable ID, project/owner scope, provenance, created/updated time, 
 - Provider name canonical workflow-д hard-code хийхгүй. Provider adapter нь model capability, privacy, latency, cost, tool support болон availability-г тайлагнана.
 - Provider солигдсон ч Mission, Asset, Evidence, Approval-ийн schema өөрчлөгдөхгүй.
 
-### 6.3 Cross-vendor review
+### 6.3 Solo Owner review
 
-`core` болон `critical` change-д Builder-ээс хараат бус reviewer шаардлагатай. Хоёр дахь provider боломжгүй бол task чимээгүй үргэлжлэхгүй: owner-д reason, evidence, residual risk-ийг харуулж **explicit waiver** авах эсвэл block хийнэ.
+`core` болон `critical` software change-д өөрийн аудит, автомат тестийн бодит нотолгоо, release blocker-гүй байдал, owner-ийн эцсийн зөвшөөрөл шаардлагатай. Хараат бус reviewer болон хоёр дахь provider нь нэмэлт сонголт, merge-ийн заавал нөхцөл биш. BC-R28-ийн safety-critical qualified review зэрэг бусад дүрэм хэвээр.
 
 Review бол “зөв харагдаж байна” гэсэн текст биш. Reviewer нь acceptance criteria, diff, test, security boundary, rollback болон evidence completeness-ийг шалгана.
 
@@ -452,7 +452,7 @@ Change set нь file count-оос гадна path class, dependency, secret acce
 | BC-R16 | Policy татгалзалт rule ID, шалтгаан, safe next action-тай байна. |
 | BC-R17 | Approval TTL дуусвал exact operation-ийг дахин stage хийнэ. |
 | BC-R18 | Нэг mutable task нэг active lease-тэй байна. |
-| BC-R19 | Solo Owner Mode: `core/critical` change-ийг код бичсэн AI-аас тусдаа AI яг тухайн commit дээр аудитлана. Шийдээгүй Critical/High олдворгүй, шаардлагатай CI PASS, эзэмшигч exact SHA-д эцсийн зөвшөөрөл өгсний дараа merge хийнэ. Шинэ commit бүрд аудит, CI, owner approval дахин шаардана. AI өөрөө зөвшөөрөхгүй; өөр хүн урихгүй. |
+| BC-R19 | Solo Owner Mode: `core/critical` software change-д exact commit diff-ийн өөрийн аудит, шаардлагатай автомат тестийн PASS нотолгоо, шийдээгүй release-blocking Critical/High олдворгүй байдал, эзэмшигчийн эцсийн зөвшөөрөл шаардана. Хараат бус AI/хүн заавал биш. Commit өөрчлөгдвөл аудит, CI дахин шалгана; эзэмшигчийн зөвшөөрөл нь exact SHA эсвэл эзэмшигчийн тодорхой зөвшөөрсөн bounded release scope-д үйлчилнэ. AI өөрөө зөвшөөрөхгүй. |
 | BC-R20 | Release бүр previous-good state ба tested rollback path-тай. |
 | BC-R21 | Blast-radius limit хэтэрсэн change set-ийг хуваана. |
 | BC-R22 | Machine evidence-ийг зөвхөн trusted executor бичнэ; AI prose evidence биш. |
@@ -481,7 +481,7 @@ Change set нь file count-оос гадна path class, dependency, secret acce
 - expired/stale/replayed approval татгалзана;
 - AI өөрийн operation-ийг approve хийж чадахгүй;
 - project/owner namespace cross-read/write блоклогдоно;
-- core/critical path independent review/waiver шаардана;
+- core/critical software path self-audit, machine validation, owner approval шаардана (BC-R19);
 - secret redaction log, diagnostics, evidence, model context-д ажиллана;
 - malicious repository/web instruction policy-г өөрчилж чадахгүй;
 - research fetch private IP/metadata/unsupported protocol руу хүрэхгүй;
@@ -616,7 +616,7 @@ Mission/change зөвхөн дараах холбогдох нөхцөл бүг�
 - source/context version pin хийгдсэн;
 - risk, capability, budget, path class зөв;
 - build/research/implementation output бодитоор бий;
-- machine validation болон independent review шаардлага хангагдсан;
+- machine validation болон BC-R19 review шаардлага хангагдсан;
 - semantic approval авсан;
 - PR/merge/release/use нотлогдсон;
 - rollback/stop path шалгагдсан;
@@ -637,7 +637,7 @@ Mission/change зөвхөн дараах холбогдох нөхцөл бүг�
 | BC-011 | Second Brain нь Owner Intent, Project Brain, World Evidence, Asset Graph-ийг салгана | Active |
 | BC-012 | Mission output бүр reusable, exportable Asset болох боломжтой | Active |
 | BC-013 | Approval code diff биш semantic outcome төвтэй байна | Active |
-| BC-014 | Core/critical ажил independent review эсвэл explicit owner waiver-тай | Active |
+| BC-014 | Core/critical software ажил self-audit, CI, owner approval-тай; independent review optional | Active; ADR-0003 supersedes prior review requirement |
 | BC-015 | Web Research нь source/claim/evidence pipeline байна | Active |
 | BC-016 | Safety-critical output qualified review gate-тэй | Active |
 | BC-017 | Non-main deployment production traffic авахыг хориглоно | Active |
@@ -661,3 +661,6 @@ Mission/change зөвхөн дараах холбогдох нөхцөл бүг�
 8. Previous version-ийг устгахгүй; superseded гэж хадгална.
 
 Энэ v2.0.0 нь owner-ийн “илүү нарийн, алсыг харсан, өөртөө зориулсан дэлхийн түвшний бүтээл болгох” гэсэн explicit чиглэлийн дагуу түгжигдэв.
+
+
+v2.0.1: 2026-12-09 owner-directed BC-R19 simplification only. Prior v2.0.0 source preserved at Git commit `316aa7af306fb71b4f7f86a8eb700985554eea22`; decision record `/docs/DECISIONS/0003-solo-owner-review.md`. All other rules remain in effect.
