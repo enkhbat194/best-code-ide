@@ -59,7 +59,7 @@ export async function requestAi(
     ...(id === 'nvidia' ? {
       temperature: 1,
       top_p: 0.95,
-      chat_template_kwargs: { enable_thinking: false },
+      chat_template_kwargs: { enable_thinking: false, force_nonempty_content: true },
     } : {}),
   }
   let response: Response
@@ -68,7 +68,7 @@ export async function requestAi(
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key },
       body: JSON.stringify(payload),
-      signal,
+      signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(120_000)]) : AbortSignal.timeout(120_000),
       redirect: 'error',
     })
   } catch {

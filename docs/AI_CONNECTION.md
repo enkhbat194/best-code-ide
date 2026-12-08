@@ -16,3 +16,9 @@ Status: candidate; CI and live NVIDIA validation required. No production rollout
 3. Owner sets NVIDIA_API_KEY in appropriate Worker. Check settings metadata without exposing the secret.
 4. Live test: simple chat, streaming, read-only tool call, second turn with tool result, quota/error path without paid fallback, phone PWA smoke.
 5. Verify actual main SHA and release integrity. Rollback if smoke fails.
+
+## Final audit hardening
+- Legacy repository agent now defaults to disabled; existing approval-gated API remains unchanged.
+- One shared SSE parser rejects incomplete streams, missing/duplicate tool identifiers, invalid JSON arguments, provider errors and non-tool terminal reasons before any tool executes. No synthetic execution on malformed input.
+- Production smoke runs only on main and only on relevant provider changes (or manual dispatch). It checks active release SHA, owner-only metadata, paid denial, live chat, SSE, and synthetic tool continuation. No GitHub or external tool mutation occurs. Evidence contains only outcomes, never credentials or inference output.
+- Independent reviewer or explicit owner waiver remains required before merging (BC-R19). Live iPhone observation is separate from automated smoke.

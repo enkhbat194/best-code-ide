@@ -1,4 +1,5 @@
 import * as vfs from './fs'
+import { readAiStream } from '../../../shared/aiStream'
 import { commitFile } from './backend'
 import { getAssetProcessing, getAssetProcessingResult } from './assetClient'
 import { serializeAssetReferences, type AttachmentProcessingContext } from './chatAttachmentPolicy'
@@ -267,7 +268,7 @@ export async function runLocalAgent(
       throw new Error(`Backend error ${res.status}: ${text}`)
     }
 
-    const assistant = await readAssistantStream(res.body, (delta) => onEvent({ type: 'text_delta', delta }))
+    const assistant = await readAiStream(res.body, (delta) => onEvent({ type: 'text_delta', delta }))
     if (signal?.aborted) return
     messages.push(assistant)
 
@@ -278,12 +279,8 @@ export async function runLocalAgent(
       const toolCall = toolCalls[index]
       const id = toolCall.id || `call_${iteration}_${index}`
       const name = toolCall.function?.name ?? 'unknown'
-      let args: Record<string, unknown> = {}
-      try {
-        args = JSON.parse(toolCall.function?.arguments || '{}')
-      } catch {
-        /* malformed args from the model — proceed with empty object */
-      }
+      const args = JSON.parse(toolCall.function.arguments) as Record<string, unknown>
+      if (signal?.aborted) return
 
       onEvent({ type: 'tool_call', id, name, args })
 
@@ -304,73 +301,3 @@ export async function runLocalAgent(
   onEvent({ type: 'error', message: `Агент ${MAX_ITERATIONS} алхамд багтаж дуусаагүй тул зогслоо.` })
 }
 
-interface StreamToolAcc {
-  id: string
-  name: string
-  arguments: string
-}
-
-/**
- * Reads an OpenAI-compatible SSE stream, emitting content deltas live via onDelta while
- * assembling the final assistant message (content + any tool calls).
- */
-async function readAssistantStream(
-  body: ReadableStream<Uint8Array>,
-  onDelta: (delta: string) => void,
-): Promise<AssistantMessage> {
-  const reader = body.getReader()
-  const decoder = new TextDecoder()
-  let buffer = ''
-  let content = ''
-  const toolAcc: StreamToolAcc[] = []
-
-  const handleLine = (line: string) => {
-    const trimmed = line.trim()
-    if (!trimmed.startsWith('data:')) return
-    const payload = trimmed.slice(5).trim()
-    if (!payload || payload === '[DONE]') return
-    let json: {
-      choices?: { delta?: { content?: string; tool_calls?: { index: number; id?: string; function?: { name?: string; arguments?: string } }[] } }[]
-    }
-    try {
-      json = JSON.parse(payload)
-    } catch {
-      return
-    }
-    const delta = json.choices?.[0]?.delta
-    if (!delta) return
-    if (typeof delta.content === 'string' && delta.content) {
-      content += delta.content
-      onDelta(delta.content)
-    }
-    for (const call of delta.tool_calls ?? []) {
-      const slot = (toolAcc[call.index] ??= { id: '', name: '', arguments: '' })
-      if (call.id) slot.id = call.id
-      if (call.function?.name) slot.name = call.function.name
-      if (call.function?.arguments) slot.arguments += call.function.arguments
-    }
-  }
-
-  for (;;) {
-    const { done, value } = await reader.read()
-    if (done) break
-    buffer += decoder.decode(value, { stream: true })
-    let newlineIndex: number
-    while ((newlineIndex = buffer.indexOf('\n')) !== -1) {
-      handleLine(buffer.slice(0, newlineIndex))
-      buffer = buffer.slice(newlineIndex + 1)
-    }
-  }
-  if (buffer) handleLine(buffer)
-
-  const message: AssistantMessage = { role: 'assistant', content: content || null }
-  const realCalls = toolAcc.filter(Boolean)
-  if (realCalls.length > 0) {
-    message.tool_calls = realCalls.map((call, index) => ({
-      id: call.id || `call_${index}`,
-      type: 'function',
-      function: { name: call.name, arguments: call.arguments },
-    }))
-  }
-  return message
-}

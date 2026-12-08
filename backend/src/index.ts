@@ -49,8 +49,8 @@ export { BrainStore } from './brainStore'
 export { SecurityAuditStore } from './securityAuditStore'
 export { isAuthorized }
 
-function disabledExplicitly(value: string | undefined): boolean {
-  return value?.trim().toLowerCase() === 'false'
+function enabledExplicitly(value: string | undefined): boolean {
+  return value?.trim().toLowerCase() === 'true'
 }
 
 function unauthorized(code = 'AUTHENTICATION_REQUIRED'): Response {
@@ -225,7 +225,7 @@ export default {
     if (url.pathname === '/api/llm' && req.method === 'POST') return handleLlm(req, env)
 
     if (url.pathname === '/api/chat' && req.method === 'POST') {
-      if (disabledExplicitly(env.ENABLE_LEGACY_AGENT)) return jsonError('In-app AI agent is disabled by configuration (ENABLE_LEGACY_AGENT=false).', 410)
+      if (!enabledExplicitly(env.ENABLE_LEGACY_AGENT)) return jsonError('Legacy repository agent disabled; use the approval-gated workflow.', 410)
       return handleChat(req, env)
     }
 

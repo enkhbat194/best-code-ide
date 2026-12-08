@@ -87,12 +87,7 @@ Safety and truthfulness:
           if (!assistantMsg.tool_calls || assistantMsg.tool_calls.length === 0) break
 
           for (const tc of assistantMsg.tool_calls) {
-            let args: Record<string, unknown> = {}
-            try {
-              args = JSON.parse(tc.function.arguments || '{}')
-            } catch {
-              // executeTool will return a useful validation error for malformed arguments.
-            }
+            const args = JSON.parse(tc.function.arguments) as Record<string, unknown>
 
             send({ type: 'tool_call', id: tc.id, name: tc.function.name, args })
 
@@ -110,7 +105,7 @@ Safety and truthfulness:
               send({ type: 'branch_changed', branch: ctx.branch })
             }
             send({ type: 'tool_result', id: tc.id, result: result.slice(0, MAX_RESULT_CHARS), error: isError })
-            messages.push({ role: 'tool', tool_call_id: tc.id, content: result })
+            messages.push({ role: 'tool', tool_call_id: tc.id, content: result.slice(0, MAX_RESULT_CHARS) })
           }
         }
 
