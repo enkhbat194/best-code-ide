@@ -300,4 +300,3 @@ export async function runLocalAgent(
 
   onEvent({ type: 'error', message: `Агент ${MAX_ITERATIONS} алхамд багтаж дуусаагүй тул зогслоо.` })
 }
-
